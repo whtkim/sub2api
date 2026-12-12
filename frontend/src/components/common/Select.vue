@@ -67,6 +67,7 @@
               ref="searchInputRef"
               v-model="searchQuery"
               type="text"
+              :maxlength="searchMaxLength"
               :placeholder="searchPlaceholderText"
               :aria-label="searchPlaceholderText"
               class="select-search-input"
@@ -150,6 +151,8 @@ interface Props {
   valueKey?: string
   labelKey?: string
   creatable?: boolean
+  createOnlyWhenMissing?: boolean
+  searchMaxLength?: number
   creatablePrefix?: string
   clearable?: boolean
   id?: string
@@ -172,6 +175,7 @@ const props = withDefaults(defineProps<Props>(), {
   error: false,
   searchable: 'auto',
   creatable: false,
+  createOnlyWhenMissing: false,
   creatablePrefix: '',
   clearable: false,
   valueKey: 'value',
@@ -292,19 +296,27 @@ const filteredOptions = computed(() => {
   let opts = props.options as any[]
   // 远程搜索模式不在本地过滤（选项即服务端搜索结果的一页）。
   if (isSearchable.value && searchQuery.value && !props.remote) {
-    const query = searchQuery.value.toLowerCase()
+    const query = (props.createOnlyWhenMissing ? searchQuery.value.trim() : searchQuery.value).toLowerCase()
     opts = opts.filter((opt) => {
+      // Creation selectors also accept stable stored values behind translated labels.
+      if (props.createOnlyWhenMissing && String(getOptionValue(opt) ?? '').toLowerCase().includes(query)) return true
       // Match label
       if (getOptionLabel(opt).toLowerCase().includes(query)) return true
       // Also match description if present
       if (opt.description && String(opt.description).toLowerCase().includes(query)) return true
       return false
     })
-    // In creatable mode, always prepend a fuzzy search option
+    // Search selectors retain fuzzy entries; creation selectors avoid exact duplicates.
     if (props.creatable && searchQuery.value.trim()) {
       const trimmed = searchQuery.value.trim()
       const prefix = props.creatablePrefix || t('common.search')
-      opts = [{ [props.valueKey]: trimmed, [props.labelKey]: `${prefix} "${trimmed}"`, _creatable: true }, ...opts]
+      const matchesExisting = props.options.some((option) =>
+        String(getOptionValue(option) ?? '').toLowerCase() === trimmed.toLowerCase() ||
+        getOptionLabel(option).toLowerCase() === trimmed.toLowerCase()
+      )
+      if (!props.createOnlyWhenMissing || !matchesExisting) {
+        opts = [{ [props.valueKey]: trimmed, [props.labelKey]: `${prefix} "${trimmed}"`, _creatable: true }, ...opts]
+      }
     }
   }
   return opts

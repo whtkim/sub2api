@@ -653,6 +653,7 @@ func redeemCodeFromServiceBase(rc *service.RedeemCode) RedeemCode {
 	out := RedeemCode{
 		ID:           rc.ID,
 		Code:         rc.Code,
+		Channel:      rc.Channel,
 		Type:         rc.Type,
 		Value:        rc.Value,
 		Status:       rc.Status,

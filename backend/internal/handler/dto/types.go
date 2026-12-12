@@ -514,6 +514,7 @@ type ProxyAccountSummary struct {
 }
 
 type RedeemCode struct {
+	Channel   string     `json:"channel"`
 	ID        int64      `json:"id"`
 	Code      string     `json:"code"`
 	Type      string     `json:"type"`

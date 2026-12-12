@@ -39,6 +39,7 @@ func (RedeemCode) Fields() []ent.Field {
 			MaxLen(32).
 			NotEmpty().
 			Unique(),
+		field.String("channel").MaxLen(100).Default(""),
 		field.String("type").
 			MaxLen(20).
 			Default(domain.RedeemTypeBalance),

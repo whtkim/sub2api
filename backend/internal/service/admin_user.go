@@ -1268,6 +1268,10 @@ func (s *adminServiceImpl) GetRedeemCode(ctx context.Context, id int64) (*Redeem
 }
 
 func (s *adminServiceImpl) GenerateRedeemCodes(ctx context.Context, input *GenerateRedeemCodesInput) ([]RedeemCode, error) {
+	channel, err := normalizeRedeemChannel(input.Channel)
+	if err != nil {
+		return nil, err
+	}
 	if input.ExpiresAt != nil && !input.ExpiresAt.After(time.Now()) {
 		return nil, ErrRedeemCodeExpired
 	}
@@ -1295,6 +1299,7 @@ func (s *adminServiceImpl) GenerateRedeemCodes(ctx context.Context, input *Gener
 		}
 		code := RedeemCode{
 			Code:      codeValue,
+			Channel:   channel,
 			Type:      input.Type,
 			Value:     input.Value,
 			Status:    StatusUnused,

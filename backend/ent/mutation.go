@@ -39036,6 +39036,7 @@ type RedeemCodeMutation struct {
 	typ              string
 	id               *int64
 	code             *string
+	channel          *string
 	_type            *string
 	value            *float64
 	addvalue         *float64
@@ -39188,6 +39189,42 @@ func (m *RedeemCodeMutation) OldCode(ctx context.Context) (v string, err error) 
 // ResetCode resets all changes to the "code" field.
 func (m *RedeemCodeMutation) ResetCode() {
 	m.code = nil
+}
+
+// SetChannel sets the "channel" field.
+func (m *RedeemCodeMutation) SetChannel(s string) {
+	m.channel = &s
+}
+
+// Channel returns the value of the "channel" field in the mutation.
+func (m *RedeemCodeMutation) Channel() (r string, exists bool) {
+	v := m.channel
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChannel returns the old "channel" field's value of the RedeemCode entity.
+// If the RedeemCode object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RedeemCodeMutation) OldChannel(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChannel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChannel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChannel: %w", err)
+	}
+	return oldValue.Channel, nil
+}
+
+// ResetChannel resets all changes to the "channel" field.
+func (m *RedeemCodeMutation) ResetChannel() {
+	m.channel = nil
 }
 
 // SetType sets the "type" field.
@@ -39756,9 +39793,12 @@ func (m *RedeemCodeMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *RedeemCodeMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 12)
 	if m.code != nil {
 		fields = append(fields, redeemcode.FieldCode)
+	}
+	if m.channel != nil {
+		fields = append(fields, redeemcode.FieldChannel)
 	}
 	if m._type != nil {
 		fields = append(fields, redeemcode.FieldType)
@@ -39800,6 +39840,8 @@ func (m *RedeemCodeMutation) Field(name string) (ent.Value, bool) {
 	switch name {
 	case redeemcode.FieldCode:
 		return m.Code()
+	case redeemcode.FieldChannel:
+		return m.Channel()
 	case redeemcode.FieldType:
 		return m.GetType()
 	case redeemcode.FieldValue:
@@ -39831,6 +39873,8 @@ func (m *RedeemCodeMutation) OldField(ctx context.Context, name string) (ent.Val
 	switch name {
 	case redeemcode.FieldCode:
 		return m.OldCode(ctx)
+	case redeemcode.FieldChannel:
+		return m.OldChannel(ctx)
 	case redeemcode.FieldType:
 		return m.OldType(ctx)
 	case redeemcode.FieldValue:
@@ -39866,6 +39910,13 @@ func (m *RedeemCodeMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetCode(v)
+		return nil
+	case redeemcode.FieldChannel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChannel(v)
 		return nil
 	case redeemcode.FieldType:
 		v, ok := value.(string)
@@ -40048,6 +40099,9 @@ func (m *RedeemCodeMutation) ResetField(name string) error {
 	switch name {
 	case redeemcode.FieldCode:
 		m.ResetCode()
+		return nil
+	case redeemcode.FieldChannel:
+		m.ResetChannel()
 		return nil
 	case redeemcode.FieldType:
 		m.ResetType()

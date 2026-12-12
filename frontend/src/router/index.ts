@@ -325,6 +325,18 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/recharge-history',
+    name: 'RechargeHistory',
+    component: () => import('@/views/user/RechargeHistoryView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: false,
+      title: 'Recharge History',
+      titleKey: 'rechargeHistory.title',
+      descriptionKey: 'rechargeHistory.description'
+    }
+  },
+  {
     path: '/purchase',
     name: 'PurchaseSubscription',
     component: () => import('@/views/user/PaymentView.vue'),

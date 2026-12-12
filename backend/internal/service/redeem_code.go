@@ -8,6 +8,7 @@ import (
 
 type RedeemCode struct {
 	ID        int64
+	Channel   string
 	Code      string
 	Type      string
 	Value     float64

@@ -195,6 +195,7 @@ export default {
     expand: '展开',
     logout: '退出登录',
     github: 'GitHub',
+    rechargeHistory: '充值记录',
     mySubscriptions: '我的订阅',
     buySubscription: '充值/订阅',
     recharge: '充值',

@@ -243,6 +243,11 @@ export default {
 
     // Redeem Codes
     redeem: {
+      channel: 'Channel',
+      failedToSaveChannel: 'Failed to add channel. Please try again.',
+      channelPlaceholder: 'Select or enter a channel',
+      channelSearchPlaceholder: 'Search channels or enter a new name',
+      addChannel: 'Add channel',
       title: 'Redeem Code Management',
       description: 'Generate and manage redeem codes',
       generateCodes: 'Generate Codes',

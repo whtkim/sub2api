@@ -241,6 +241,11 @@ export default {
 
     // Redeem Codes Management
     redeem: {
+      channel: '渠道',
+      failedToSaveChannel: '新增渠道失败，请重试',
+      channelPlaceholder: '选择或输入渠道',
+      channelSearchPlaceholder: '搜索渠道，输入新名称可直接添加',
+      addChannel: '添加渠道',
       title: '兑换码管理',
       description: '生成和管理兑换码',
       generateCodes: '生成兑换码',

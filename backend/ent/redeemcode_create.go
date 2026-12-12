@@ -30,6 +30,20 @@ func (_c *RedeemCodeCreate) SetCode(v string) *RedeemCodeCreate {
 	return _c
 }
 
+// SetChannel sets the "channel" field.
+func (_c *RedeemCodeCreate) SetChannel(v string) *RedeemCodeCreate {
+	_c.mutation.SetChannel(v)
+	return _c
+}
+
+// SetNillableChannel sets the "channel" field if the given value is not nil.
+func (_c *RedeemCodeCreate) SetNillableChannel(v *string) *RedeemCodeCreate {
+	if v != nil {
+		_c.SetChannel(*v)
+	}
+	return _c
+}
+
 // SetType sets the "type" field.
 func (_c *RedeemCodeCreate) SetType(v string) *RedeemCodeCreate {
 	_c.mutation.SetType(v)
@@ -229,6 +243,10 @@ func (_c *RedeemCodeCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *RedeemCodeCreate) defaults() {
+	if _, ok := _c.mutation.Channel(); !ok {
+		v := redeemcode.DefaultChannel
+		_c.mutation.SetChannel(v)
+	}
 	if _, ok := _c.mutation.GetType(); !ok {
 		v := redeemcode.DefaultType
 		_c.mutation.SetType(v)
@@ -259,6 +277,14 @@ func (_c *RedeemCodeCreate) check() error {
 	if v, ok := _c.mutation.Code(); ok {
 		if err := redeemcode.CodeValidator(v); err != nil {
 			return &ValidationError{Name: "code", err: fmt.Errorf(`ent: validator failed for field "RedeemCode.code": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Channel(); !ok {
+		return &ValidationError{Name: "channel", err: errors.New(`ent: missing required field "RedeemCode.channel"`)}
+	}
+	if v, ok := _c.mutation.Channel(); ok {
+		if err := redeemcode.ChannelValidator(v); err != nil {
+			return &ValidationError{Name: "channel", err: fmt.Errorf(`ent: validator failed for field "RedeemCode.channel": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.GetType(); !ok {
@@ -316,6 +342,10 @@ func (_c *RedeemCodeCreate) createSpec() (*RedeemCode, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Code(); ok {
 		_spec.SetField(redeemcode.FieldCode, field.TypeString, value)
 		_node.Code = value
+	}
+	if value, ok := _c.mutation.Channel(); ok {
+		_spec.SetField(redeemcode.FieldChannel, field.TypeString, value)
+		_node.Channel = value
 	}
 	if value, ok := _c.mutation.GetType(); ok {
 		_spec.SetField(redeemcode.FieldType, field.TypeString, value)
@@ -444,6 +474,18 @@ func (u *RedeemCodeUpsert) SetCode(v string) *RedeemCodeUpsert {
 // UpdateCode sets the "code" field to the value that was provided on create.
 func (u *RedeemCodeUpsert) UpdateCode() *RedeemCodeUpsert {
 	u.SetExcluded(redeemcode.FieldCode)
+	return u
+}
+
+// SetChannel sets the "channel" field.
+func (u *RedeemCodeUpsert) SetChannel(v string) *RedeemCodeUpsert {
+	u.Set(redeemcode.FieldChannel, v)
+	return u
+}
+
+// UpdateChannel sets the "channel" field to the value that was provided on create.
+func (u *RedeemCodeUpsert) UpdateChannel() *RedeemCodeUpsert {
+	u.SetExcluded(redeemcode.FieldChannel)
 	return u
 }
 
@@ -653,6 +695,20 @@ func (u *RedeemCodeUpsertOne) SetCode(v string) *RedeemCodeUpsertOne {
 func (u *RedeemCodeUpsertOne) UpdateCode() *RedeemCodeUpsertOne {
 	return u.Update(func(s *RedeemCodeUpsert) {
 		s.UpdateCode()
+	})
+}
+
+// SetChannel sets the "channel" field.
+func (u *RedeemCodeUpsertOne) SetChannel(v string) *RedeemCodeUpsertOne {
+	return u.Update(func(s *RedeemCodeUpsert) {
+		s.SetChannel(v)
+	})
+}
+
+// UpdateChannel sets the "channel" field to the value that was provided on create.
+func (u *RedeemCodeUpsertOne) UpdateChannel() *RedeemCodeUpsertOne {
+	return u.Update(func(s *RedeemCodeUpsert) {
+		s.UpdateChannel()
 	})
 }
 
@@ -1053,6 +1109,20 @@ func (u *RedeemCodeUpsertBulk) SetCode(v string) *RedeemCodeUpsertBulk {
 func (u *RedeemCodeUpsertBulk) UpdateCode() *RedeemCodeUpsertBulk {
 	return u.Update(func(s *RedeemCodeUpsert) {
 		s.UpdateCode()
+	})
+}
+
+// SetChannel sets the "channel" field.
+func (u *RedeemCodeUpsertBulk) SetChannel(v string) *RedeemCodeUpsertBulk {
+	return u.Update(func(s *RedeemCodeUpsert) {
+		s.SetChannel(v)
+	})
+}
+
+// UpdateChannel sets the "channel" field to the value that was provided on create.
+func (u *RedeemCodeUpsertBulk) UpdateChannel() *RedeemCodeUpsertBulk {
+	return u.Update(func(s *RedeemCodeUpsert) {
+		s.UpdateChannel()
 	})
 }
 

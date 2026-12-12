@@ -372,6 +372,7 @@ func (s *AuthService) loadOAuthRegistrationInvitation(ctx context.Context, invit
 		return &RedeemCode{
 			ID:           entity.ID,
 			Code:         entity.Code,
+			Channel:      entity.Channel,
 			Type:         entity.Type,
 			Value:        entity.Value,
 			Status:       entity.Status,

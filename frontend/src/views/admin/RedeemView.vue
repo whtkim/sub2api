@@ -284,6 +284,10 @@
           </h2>
           <form @submit.prevent="handleGenerateCodes" class="space-y-4">
             <div>
+              <label class="input-label" for="redeem-channel">{{ t('admin.redeem.channel') }}</label>
+              <RedeemChannelSelect v-model="generateForm.channel" :channels="redeemChannels" @update:model-value="rememberRedeemChannel" @saving="channelSaving = $event" />
+            </div>
+            <div>
               <label class="input-label">{{ t('admin.redeem.codeType') }}</label>
               <Select v-model="generateForm.type" :options="typeOptions" />
             </div>
@@ -400,7 +404,7 @@
               <button type="button" @click="showGenerateDialog = false" class="btn btn-secondary">
                 {{ t('common.cancel') }}
               </button>
-              <button type="submit" :disabled="generating" class="btn btn-primary">
+              <button type="submit" :disabled="generating || channelSaving" class="btn btn-primary">
                 {{ generating ? t('admin.redeem.generating') : t('admin.redeem.generate') }}
               </button>
             </div>
@@ -612,6 +616,8 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
+import RedeemChannelSelect from '@/components/common/RedeemChannelSelect.vue'
+import { redeemChannelLabel } from '@/utils/redeemChannels'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
 import { useClipboard } from '@/composables/useClipboard'
@@ -730,6 +736,7 @@ const downloadGeneratedCodes = () => {
 const columns = computed<Column[]>(() => [
   { key: 'select', label: '' },
   { key: 'code', label: t('admin.redeem.columns.code') },
+  { key: 'channel', label: t('admin.redeem.channel'), formatter: (value) => redeemChannelLabel(value || '', t) || t('rechargeHistory.defaultChannel') },
   { key: 'type', label: t('admin.redeem.columns.type'), sortable: true },
   { key: 'value', label: t('admin.redeem.columns.value'), sortable: true },
   { key: 'status', label: t('admin.redeem.columns.status'), sortable: true },
@@ -835,7 +842,13 @@ const redeemCodeExpiryOptions = computed<{ value: RedeemCodeExpiryOption; label:
   { value: 'custom', label: t('admin.redeem.customExpiry') }
 ])
 
+const redeemChannels = ref<string[]>([])
+const channelSaving = ref(false)
+function rememberRedeemChannel(channel: string) {
+  if (!redeemChannels.value.includes(channel)) redeemChannels.value.push(channel)
+}
 const generateForm = reactive({
+  channel: '网站',
   type: 'balance' as RedeemCodeType,
   value: 10,
   count: 1,
@@ -1026,6 +1039,7 @@ const buildBatchUpdateFields = (): BatchUpdateRedeemCodeFields | null => {
 }
 
 const handleGenerateCodes = async () => {
+  if (channelSaving.value) return
   // 订阅类型必须选择分组
   if (generateForm.type === 'subscription' && !generateForm.group_id) {
     appStore.showError(t('admin.redeem.groupRequired'))
@@ -1046,12 +1060,15 @@ const handleGenerateCodes = async () => {
       generateForm.value,
       generateForm.type === 'subscription' ? generateForm.group_id : undefined,
       generateForm.type === 'subscription' ? generateForm.validity_days : undefined,
-      expiresInDays
+      expiresInDays,
+      generateForm.channel
     )
     showGenerateDialog.value = false
     generatedCodes.value = result
     showResultDialog.value = true
     // 重置表单
+    rememberRedeemChannel(generateForm.channel)
+    generateForm.channel = '网站'
     generateForm.group_id = null
     generateForm.validity_days = 30
     generateForm.expiry_option = 'never'
@@ -1185,7 +1202,14 @@ const loadSubscriptionGroups = async () => {
   }
 }
 
+function loadRedeemChannels() {
+  adminAPI.redeem.listChannels().then(channels => { redeemChannels.value = channels }).catch(() => {
+    // Built-ins remain available and custom channels can still be entered.
+  })
+}
+watch(showGenerateDialog, open => { if (open) loadRedeemChannels() })
 onMounted(() => {
+  loadRedeemChannels()
   loadCodes()
   loadSubscriptionGroups()
 })

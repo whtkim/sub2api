@@ -25,6 +25,7 @@ func NewRedeemCodeRepository(client *dbent.Client) service.RedeemCodeRepository 
 func (r *redeemCodeRepository) Create(ctx context.Context, code *service.RedeemCode) error {
 	created, err := r.client.RedeemCode.Create().
 		SetCode(code.Code).
+		SetChannel(code.Channel).
 		SetType(code.Type).
 		SetValue(code.Value).
 		SetStatus(code.Status).
@@ -52,6 +53,7 @@ func (r *redeemCodeRepository) CreateBatch(ctx context.Context, codes []service.
 		c := &codes[i]
 		b := r.client.RedeemCode.Create().
 			SetCode(c.Code).
+			SetChannel(c.Channel).
 			SetType(c.Type).
 			SetValue(c.Value).
 			SetStatus(c.Status).
@@ -198,6 +200,7 @@ func redeemCodeListOrder(params pagination.PaginationParams) []func(*entsql.Sele
 func (r *redeemCodeRepository) Update(ctx context.Context, code *service.RedeemCode) error {
 	up := r.client.RedeemCode.UpdateOneID(code.ID).
 		SetCode(code.Code).
+		SetChannel(code.Channel).
 		SetType(code.Type).
 		SetValue(code.Value).
 		SetStatus(code.Status).
@@ -415,6 +418,7 @@ func redeemCodeEntityToService(m *dbent.RedeemCode) *service.RedeemCode {
 	out := &service.RedeemCode{
 		ID:           m.ID,
 		Code:         m.Code,
+		Channel:      m.Channel,
 		Type:         m.Type,
 		Value:        m.Value,
 		Status:       m.Status,

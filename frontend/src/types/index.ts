@@ -1968,6 +1968,7 @@ export interface UsageCleanupTask {
 }
 
 export interface RedeemCode {
+  channel?: string
   id: number
   code: string
   type: RedeemCodeType
@@ -1986,6 +1987,7 @@ export interface RedeemCode {
 }
 
 export interface GenerateRedeemCodesRequest {
+  channel?: string
   count: number
   type: RedeemCodeType
   value: number

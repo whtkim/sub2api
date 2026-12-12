@@ -70,12 +70,14 @@ export async function generate(
   value: number,
   groupId?: number | null,
   validityDays?: number,
-  expiresInDays?: number | null
+  expiresInDays?: number | null,
+  channel?: string
 ): Promise<RedeemCode[]> {
   const payload: GenerateRedeemCodesRequest = {
     count,
     type,
-    value
+    value,
+    channel: channel?.trim()
   }
 
   // 订阅类型专用字段
@@ -191,7 +193,19 @@ export async function exportCodes(filters?: {
   return response.data
 }
 
+export async function listChannels(): Promise<string[]> {
+  const { data } = await apiClient.get<string[]>('/admin/redeem-codes/channels')
+  return data
+}
+
+export async function createChannel(name: string): Promise<string> {
+  const { data } = await apiClient.post<string>('/admin/redeem-codes/channels', { name })
+  return data
+}
+
 export const redeemAPI = {
+  createChannel,
+  listChannels,
   list,
   getById,
   generate,

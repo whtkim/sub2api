@@ -1,4 +1,25 @@
 export default {
+  redeemChannels: {
+    website: '网站',
+    taobao: '淘宝',
+    xianyu: '闲鱼',
+    pinduoduo: '拼多多'
+  },
+  rechargeHistory: {
+    title: '充值记录',
+    description: '查看余额充值记录',
+    number: '单号',
+    channel: '支付渠道',
+    payAmount: '实付金额',
+    creditedAmount: '到账额度',
+    rechargedAt: '充值时间',
+    defaultChannel: '默认',
+    redeemChannel: '{channel}-兑换码',
+    empty: '暂无充值记录',
+    loadFailed: '加载充值记录失败',
+    unknownPayment: '其他支付',
+  },
+
 
   // Subscription Progress (Header component)
   subscriptionProgress: {

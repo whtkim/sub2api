@@ -2,10 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
 import RedeemView from '../RedeemView.vue'
+import RedeemChannelSelect from '@/components/common/RedeemChannelSelect.vue'
 
-const { listRedeemCodes, batchUpdateRedeemCodes, getAllGroups, showSuccess, showError, showInfo } =
+const { listRedeemCodes, listChannels, generateRedeemCodes, batchUpdateRedeemCodes, getAllGroups, showSuccess, showError, showInfo } =
   vi.hoisted(() => ({
     listRedeemCodes: vi.fn(),
+    listChannels: vi.fn(),
+    generateRedeemCodes: vi.fn(),
     batchUpdateRedeemCodes: vi.fn(),
     getAllGroups: vi.fn(),
     showSuccess: vi.fn(),
@@ -17,7 +20,8 @@ vi.mock('@/api/admin', () => ({
   adminAPI: {
     redeem: {
       list: listRedeemCodes,
-      generate: vi.fn(),
+      listChannels,
+      generate: generateRedeemCodes,
       delete: vi.fn(),
       batchDelete: vi.fn(),
       batchUpdate: batchUpdateRedeemCodes,
@@ -104,6 +108,7 @@ describe('admin RedeemView batch update', () => {
     localStorage.clear()
     document.body.innerHTML = ''
 
+    listChannels.mockResolvedValue(['网站', '淘宝', '闲鱼', '拼多多', '线下'])
     listRedeemCodes.mockReset()
     batchUpdateRedeemCodes.mockReset()
     getAllGroups.mockReset()
@@ -143,6 +148,28 @@ describe('admin RedeemView batch update', () => {
     })
     batchUpdateRedeemCodes.mockResolvedValue({ updated: 1, message: 'ok' })
     getAllGroups.mockResolvedValue([])
+  })
+
+  it('submits the channel when generating codes', async () => {
+    generateRedeemCodes.mockResolvedValue([{ id: 3, code: 'NEW-CODE', channel: '淘宝' }])
+    const wrapper = mount(RedeemView, {
+      global: { stubs: {
+        AppLayout: { template: '<div><slot /></div>' },
+        TablePageLayout: { template: '<div><slot name="filters" /><slot name="table" /><slot name="pagination" /></div>' },
+        DataTable: DataTableStub, Pagination: true, ConfirmDialog: true,
+        Select: SelectStub, GroupBadge: true, GroupOptionItem: true, Icon: true, Teleport: true
+      } }
+    })
+    await flushPromises()
+    const button = wrapper.findAll('button').find(b => b.text().includes('admin.redeem.generateCodes'))!
+    await button.trigger('click')
+    expect(wrapper.getComponent(RedeemChannelSelect).props('modelValue')).toBe('网站')
+    expect(wrapper.getComponent(RedeemChannelSelect).props('channels')).toContain('线下')
+    wrapper.getComponent(RedeemChannelSelect).vm.$emit('update:modelValue', '淘宝')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(generateRedeemCodes).toHaveBeenCalledWith(1, 'balance', 10, undefined, undefined, undefined, '淘宝')
+    wrapper.unmount()
   })
 
   it('submits only checked fields for selected redeem codes', async () => {

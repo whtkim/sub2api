@@ -567,6 +567,7 @@ type UpdateProxyInput struct {
 }
 
 type GenerateRedeemCodesInput struct {
+	Channel      string
 	Count        int
 	Type         string
 	Value        float64

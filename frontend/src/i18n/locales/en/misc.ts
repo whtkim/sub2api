@@ -1,4 +1,25 @@
 export default {
+  redeemChannels: {
+    website: 'Website',
+    taobao: 'Taobao',
+    xianyu: 'Xianyu',
+    pinduoduo: 'Pinduoduo'
+  },
+  rechargeHistory: {
+    title: 'Recharge History',
+    description: 'View balance recharge history',
+    number: 'REFERENCE #',
+    channel: 'Payment Channel',
+    payAmount: 'Amount Paid',
+    creditedAmount: 'Balance Credited',
+    rechargedAt: 'Recharge Time',
+    defaultChannel: 'Default',
+    redeemChannel: '{channel}-Redeem Code',
+    empty: 'No recharge records yet',
+    loadFailed: 'Failed to load recharge history',
+    unknownPayment: 'Other Payment',
+  },
+
 
   // Subscription Progress (Header component)
   subscriptionProgress: {

@@ -15,6 +15,18 @@ import type {
 } from '@/types/payment'
 import type { BasePaginationResponse } from '@/types'
 
+export interface RechargeRecord {
+  id: string
+  number: string
+  source: 'payment' | 'redeem'
+  payment_type: string
+  channel: string
+  pay_amount: number | null
+  currency: string
+  credited_amount: number
+  recharged_at: string
+}
+
 export interface PublicOrderVerifyResult {
   out_trade_no: string
   status: string
@@ -24,6 +36,9 @@ export interface PublicOrderVerifyResult {
 }
 
 export const paymentAPI = {
+  getRechargeHistory(params: { page: number; page_size: number }) {
+    return apiClient.get<BasePaginationResponse<RechargeRecord>>('/payment/recharge-records', { params })
+  },
   /** Get payment configuration (enabled types, limits, etc.) */
   getConfig() {
     return apiClient.get<PaymentConfig>('/payment/config')

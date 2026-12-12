@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	dbent "github.com/Wei-Shaw/sub2api/ent"
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
@@ -76,9 +77,10 @@ type RedeemCodeRepository interface {
 
 // GenerateCodesRequest 生成兑换码请求
 type GenerateCodesRequest struct {
-	Count int     `json:"count"`
-	Value float64 `json:"value"`
-	Type  string  `json:"type"`
+	Channel string  `json:"channel"`
+	Count   int     `json:"count"`
+	Value   float64 `json:"value"`
+	Type    string  `json:"type"`
 }
 
 // RedeemCodeResponse 兑换码响应
@@ -199,6 +201,10 @@ func (s *RedeemService) GenerateRandomCode() (string, error) {
 
 // GenerateCodes 批量生成兑换码
 func (s *RedeemService) GenerateCodes(ctx context.Context, req GenerateCodesRequest) ([]RedeemCode, error) {
+	channel, err := normalizeRedeemChannel(req.Channel)
+	if err != nil {
+		return nil, err
+	}
 	if req.Count <= 0 {
 		return nil, errors.New("count must be greater than 0")
 	}
@@ -231,10 +237,11 @@ func (s *RedeemService) GenerateCodes(ctx context.Context, req GenerateCodesRequ
 		}
 
 		codes = append(codes, RedeemCode{
-			Code:   code,
-			Type:   codeType,
-			Value:  value,
-			Status: StatusUnused,
+			Code:    code,
+			Channel: channel,
+			Type:    codeType,
+			Value:   value,
+			Status:  StatusUnused,
 		})
 	}
 
@@ -253,6 +260,11 @@ func (s *RedeemService) CreateCode(ctx context.Context, code *RedeemCode) error 
 	if code == nil {
 		return errors.New("redeem code is required")
 	}
+	channel, err := normalizeRedeemChannel(code.Channel)
+	if err != nil {
+		return err
+	}
+	code.Channel = channel
 	code.Code = strings.TrimSpace(code.Code)
 	if code.Code == "" {
 		return errors.New("code is required")
@@ -754,4 +766,13 @@ func (s *RedeemService) reduceOrCancelSubscription(ctx context.Context, userID, 
 // GetUserHistoryPaginated returns all redemption types for the authenticated user.
 func (s *RedeemService) GetUserHistoryPaginated(ctx context.Context, userID int64, params pagination.PaginationParams) ([]RedeemCode, *pagination.PaginationResult, error) {
 	return s.redeemRepo.ListByUserPaginated(ctx, userID, params, "")
+}
+
+// normalizeRedeemChannel keeps optional legacy channels compatible.
+func normalizeRedeemChannel(channel string) (string, error) {
+	channel = strings.TrimSpace(channel)
+	if utf8.RuneCountInString(channel) > 100 {
+		return "", infraerrors.BadRequest("REDEEM_CODE_CHANNEL_TOO_LONG", "channel must be at most 100 characters")
+	}
+	return channel, nil
 }

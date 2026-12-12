@@ -44,6 +44,20 @@ func (_u *RedeemCodeUpdate) SetNillableCode(v *string) *RedeemCodeUpdate {
 	return _u
 }
 
+// SetChannel sets the "channel" field.
+func (_u *RedeemCodeUpdate) SetChannel(v string) *RedeemCodeUpdate {
+	_u.mutation.SetChannel(v)
+	return _u
+}
+
+// SetNillableChannel sets the "channel" field if the given value is not nil.
+func (_u *RedeemCodeUpdate) SetNillableChannel(v *string) *RedeemCodeUpdate {
+	if v != nil {
+		_u.SetChannel(*v)
+	}
+	return _u
+}
+
 // SetType sets the "type" field.
 func (_u *RedeemCodeUpdate) SetType(v string) *RedeemCodeUpdate {
 	_u.mutation.SetType(v)
@@ -289,6 +303,11 @@ func (_u *RedeemCodeUpdate) check() error {
 			return &ValidationError{Name: "code", err: fmt.Errorf(`ent: validator failed for field "RedeemCode.code": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Channel(); ok {
+		if err := redeemcode.ChannelValidator(v); err != nil {
+			return &ValidationError{Name: "channel", err: fmt.Errorf(`ent: validator failed for field "RedeemCode.channel": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.GetType(); ok {
 		if err := redeemcode.TypeValidator(v); err != nil {
 			return &ValidationError{Name: "type", err: fmt.Errorf(`ent: validator failed for field "RedeemCode.type": %w`, err)}
@@ -316,6 +335,9 @@ func (_u *RedeemCodeUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	}
 	if value, ok := _u.mutation.Code(); ok {
 		_spec.SetField(redeemcode.FieldCode, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Channel(); ok {
+		_spec.SetField(redeemcode.FieldChannel, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.GetType(); ok {
 		_spec.SetField(redeemcode.FieldType, field.TypeString, value)
@@ -441,6 +463,20 @@ func (_u *RedeemCodeUpdateOne) SetCode(v string) *RedeemCodeUpdateOne {
 func (_u *RedeemCodeUpdateOne) SetNillableCode(v *string) *RedeemCodeUpdateOne {
 	if v != nil {
 		_u.SetCode(*v)
+	}
+	return _u
+}
+
+// SetChannel sets the "channel" field.
+func (_u *RedeemCodeUpdateOne) SetChannel(v string) *RedeemCodeUpdateOne {
+	_u.mutation.SetChannel(v)
+	return _u
+}
+
+// SetNillableChannel sets the "channel" field if the given value is not nil.
+func (_u *RedeemCodeUpdateOne) SetNillableChannel(v *string) *RedeemCodeUpdateOne {
+	if v != nil {
+		_u.SetChannel(*v)
 	}
 	return _u
 }
@@ -703,6 +739,11 @@ func (_u *RedeemCodeUpdateOne) check() error {
 			return &ValidationError{Name: "code", err: fmt.Errorf(`ent: validator failed for field "RedeemCode.code": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Channel(); ok {
+		if err := redeemcode.ChannelValidator(v); err != nil {
+			return &ValidationError{Name: "channel", err: fmt.Errorf(`ent: validator failed for field "RedeemCode.channel": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.GetType(); ok {
 		if err := redeemcode.TypeValidator(v); err != nil {
 			return &ValidationError{Name: "type", err: fmt.Errorf(`ent: validator failed for field "RedeemCode.type": %w`, err)}
@@ -747,6 +788,9 @@ func (_u *RedeemCodeUpdateOne) sqlSave(ctx context.Context) (_node *RedeemCode, 
 	}
 	if value, ok := _u.mutation.Code(); ok {
 		_spec.SetField(redeemcode.FieldCode, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Channel(); ok {
+		_spec.SetField(redeemcode.FieldChannel, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.GetType(); ok {
 		_spec.SetField(redeemcode.FieldType, field.TypeString, value)

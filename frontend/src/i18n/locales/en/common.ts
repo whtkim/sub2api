@@ -195,6 +195,7 @@ export default {
     expand: 'Expand',
     logout: 'Logout',
     github: 'GitHub',
+    rechargeHistory: 'Recharge History',
     mySubscriptions: 'My Subscriptions',
     buySubscription: 'Recharge / Subscription',
     recharge: 'Recharge',
