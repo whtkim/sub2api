@@ -2,6 +2,8 @@
 
 This directory contains files for deploying Sub2API on Linux servers and Apple-silicon Macs.
 
+For the `whtkim/sub2api` release, see [生产升级手册 · 0.2.28.1 → 0.2.28.3（Docker Compose 与外部 PostgreSQL 或 Redis）](./UPGRADE-0.2.28.1-to-0.2.28.3.zh-CN.md).
+
 ## Deployment Methods
 
 | Method | Best For | Setup Wizard |
