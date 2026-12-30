@@ -20,7 +20,7 @@ vi.mock('vue-i18n', async () => {
   return {
     ...actual,
     useI18n: () => ({
-      t: (key: string) => key
+      t: (key: string, args?: { value?: string }) => key.endsWith('kiroRemaining') ? key + args?.value : key
     })
   }
 })
@@ -309,6 +309,26 @@ describe('AccountUsageCell', () => {
         dispatchEvent: vi.fn(),
       }))
     })
+  })
+
+  it('displays Kiro credits separately from Claude usage and forces refresh', async () => {
+    const requestBatchedUsage = vi.fn()
+    const account = makeAccount({ id: 98102, platform: 'anthropic', type: 'kiro' })
+    const credits = (remaining: number) => ({
+      kiro_usage: { days_until_reset: 2, usage_breakdown: [{
+        resource_type: 'CREDIT', remaining_credits: remaining, current_usage: 53 - remaining,
+        usage_limit: 53, total_used: 53 - remaining, total_limit: 53
+      }] }
+    })
+    const wrapper = mount(AccountUsageCell, { props: { account, requestBatchedUsage, batchedUsage: credits(52.93) } })
+    expect(wrapper.text()).toContain('52.93')
+    await wrapper.get('[data-testid="kiro-credits"] button').trigger('click')
+    expect(requestBatchedUsage).toHaveBeenLastCalledWith(expect.objectContaining({ id: account.id }), { force: true })
+    await wrapper.setProps({ batchedUsage: credits(0) })
+    expect(wrapper.text()).toContain('kiroRemaining0')
+    await wrapper.setProps({ batchedUsage: null, batchedUsageError: 'network' })
+    expect(wrapper.text()).toContain('kiroUnavailable')
+    wrapper.unmount()
   })
 
   it('keeps cached Claude quota visible while a replacement batch is loading', async () => {

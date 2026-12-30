@@ -1984,7 +1984,11 @@
           />
           <p class="input-hint">{{ t('admin.accounts.priorityHint') }}</p>
         </div>
-        <div>
+        <div v-if="props.account?.type === 'kiro'">
+          <label class="input-label">{{ t('admin.accounts.kiroCreditPrice') }}</label>
+          <input v-model.number="kiroCreditPrice" type="number" min="0" step="any" required class="input" data-testid="kiro-credit-price" />
+        </div>
+        <div v-else>
           <label class="input-label">{{ t('admin.accounts.billingRateMultiplier') }}</label>
           <input
             v-model.number="form.rate_multiplier"
@@ -3469,6 +3473,7 @@
 </template>
 
 <script setup lang="ts">
+import { defaultKiroCreditPrice } from '@/utils/kiroBilling'
 import { ref, reactive, computed, watch, nextTick, onBeforeUnmount, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
@@ -4612,6 +4617,7 @@ const mixedChannelWarningMessageText = computed(() => {
   return mixedChannelWarningRawMessage.value
 })
 
+const kiroCreditPrice = ref<number | ''>(defaultKiroCreditPrice)
 const form = reactive({
   name: '',
   notes: '',
@@ -4748,6 +4754,7 @@ const syncFormFromAccount = (newAccount: Account | null) => {
   form.load_factor = newAccount.load_factor ?? null
   form.priority = newAccount.priority
   form.rate_multiplier = newAccount.rate_multiplier ?? 1
+  kiroCreditPrice.value = Number(newAccount.extra?.kiro_credit_price ?? defaultKiroCreditPrice)
   form.status = (newAccount.status === 'active' || newAccount.status === 'inactive' || newAccount.status === 'error')
     ? newAccount.status
     : 'active'
@@ -6627,6 +6634,17 @@ const handleSubmit = async () => {
       // Quota notify config
       writeQuotaNotifyToExtra(newExtra, 'update')
       updatePayload.extra = newExtra
+    }
+
+    if (props.account.type === 'kiro') {
+      if (kiroCreditPrice.value === '' || !Number.isFinite(kiroCreditPrice.value) || kiroCreditPrice.value < 0) {
+        appStore.showError(t('admin.accounts.kiroCreditPriceInvalid'))
+        return
+      }
+      delete updatePayload.rate_multiplier
+      if (kiroCreditPrice.value !== (props.account.extra?.kiro_credit_price ?? defaultKiroCreditPrice)) {
+        updatePayload.extra = { ...(updatePayload.extra ?? props.account.extra), kiro_credit_price: kiroCreditPrice.value }
+      }
     }
 
     // 上游ID头名只在改动时写回 extra，避免用弹窗打开时的快照覆盖运行态键。

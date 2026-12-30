@@ -240,8 +240,8 @@
                 </div>
               </div>
             </div>
-            <div v-if="showAccountBilling && row.account_rate_multiplier != null" class="mt-0.5 text-[11px] text-orange-500 dark:text-orange-400">
-              A ${{ accountBilled(row).toFixed(6) }}
+            <div v-if="showAccountBilling && (row.account_rate_multiplier != null || isKiroUsage(row))" class="mt-0.5 text-[11px] text-orange-500 dark:text-orange-400">
+              {{ accountBilled(row) == null ? t('admin.usage.kiroUnmetered') : 'A $' + accountBilled(row)?.toFixed(isKiroUsage(row) ? 8 : 6) }}
             </div>
           </div>
         </template>
@@ -535,20 +535,24 @@
             <span class="text-gray-400">{{ t('usage.userBilled') }}</span>
             <span class="font-semibold text-green-400">${{ tooltipData?.actual_cost?.toFixed(8) || '0.00000000' }}</span>
           </div>
-          <!-- Account billing (separated from user billing) -->
-          <template v-if="showAccountBilling">
-            <div class="flex items-center justify-between gap-6 border-t border-gray-700 pt-1.5">
+          <template v-if="showAccountBilling && tooltipData">
+            <div v-if="isKiroUsage(tooltipData)" class="flex items-center justify-between gap-6 border-t border-gray-700 pt-1.5">
+              <span class="text-gray-400">{{ t('admin.usage.kiroCredits') }}</span>
+              <span class="font-semibold text-violet-300">{{ tooltipData.kiro_credits?.toFixed(8) ?? t('admin.usage.kiroUnmetered') }}</span>
+            </div>
+            <div v-else class="flex items-center justify-between gap-6 border-t border-gray-700 pt-1.5">
               <span class="text-gray-400">{{ t('usage.accountMultiplier') }}</span>
               <span class="font-semibold text-blue-400">{{ formatMultiplier(tooltipData?.account_rate_multiplier ?? 1) }}x</span>
+            </div>
+            <div v-if="isKiroUsage(tooltipData)" class="flex items-center justify-between gap-6">
+              <span class="text-gray-400">{{ t('admin.usage.kiroCreditPrice') }}</span>
+              <span v-if="tooltipData.kiro_credit_price != null" class="font-medium text-sky-300">${{ tooltipData.kiro_credit_price }} / {{ t('admin.accounts.kiroCreditUnit') }}</span>
+              <span v-else class="text-gray-400">—</span>
             </div>
             <div class="flex items-center justify-between gap-6">
               <span class="text-gray-400">{{ t('usage.accountBilled') }}</span>
               <span class="font-semibold text-green-400">
-                ${{ accountBilled({
-                  total_cost: tooltipData?.total_cost,
-                  account_stats_cost: tooltipData?.account_stats_cost,
-                  account_rate_multiplier: tooltipData?.account_rate_multiplier,
-                }).toFixed(8) }}
+                {{ accountBilled(tooltipData) == null ? '—' : '$' + accountBilled(tooltipData)?.toFixed(8) }}
               </span>
             </div>
           </template>
@@ -560,6 +564,7 @@
 </template>
 
 <script setup lang="ts">
+import { accountBilled, isKiroUsage } from '@/utils/kiroBilling'
 import { computed, nextTick, ref, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
@@ -599,14 +604,6 @@ import {
   textInputTokens,
   hasImageInputCost,
 } from '@/utils/imageUsage'
-
-/** Compute the account-billed cost for display: (account_stats_cost ?? total_cost) * rate_multiplier */
-function accountBilled(row: { total_cost?: number | null; account_stats_cost?: number | null; account_rate_multiplier?: number | null }): number {
-  const base = row.account_stats_cost != null ? row.account_stats_cost : (row.total_cost ?? 0)
-  const result = base * (row.account_rate_multiplier ?? 1)
-  return Number.isNaN(result) ? 0 : result
-}
-
 
 import DataTable from '@/components/common/DataTable.vue'
 import EmptyState from '@/components/common/EmptyState.vue'

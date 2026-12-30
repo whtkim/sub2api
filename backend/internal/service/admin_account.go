@@ -318,6 +318,11 @@ func (s *adminServiceImpl) DuplicateAccount(ctx context.Context, id int64, actor
 		SkipDefaultGroupBind:  true,
 		SkipMixedChannelCheck: true,
 	}
+	if input.Type == AccountTypeKiro {
+		if err := validateKiroAccount(input.Platform, input.Credentials); err != nil {
+			return nil, err
+		}
+	}
 	accountExtra, err := normalizeOpenAILongContextBillingExtra(input.Platform, input.Extra)
 	if err != nil {
 		return nil, fmt.Errorf("normalize duplicate account extra: %w", err)
@@ -452,6 +457,9 @@ func buildAccountForCreate(input *CreateAccountInput, accountExtra map[string]an
 		Status:      StatusActive,
 		Schedulable: true,
 	}
+	if _, err := kiroCreditPrice(account.Extra); err != nil {
+		return nil, err
+	}
 	groupSync := input.GroupSyncEnabled != nil && *input.GroupSyncEnabled
 	if groupSync && input.ProbeEnabled != nil && !*input.ProbeEnabled {
 		return nil, ErrUpstreamBillingGroupSyncRequiresProbe
@@ -501,6 +509,14 @@ func buildAccountForCreate(input *CreateAccountInput, accountExtra map[string]an
 }
 
 func (s *adminServiceImpl) CreateAccount(ctx context.Context, input *CreateAccountInput) (*Account, error) {
+	if input.Platform == "kiro" {
+		return nil, infraerrors.BadRequest("INVALID_KIRO_PLATFORM", "Use the Anthropic platform with the Kiro account type")
+	}
+	if input.Type == AccountTypeKiro {
+		if err := validateKiroAccount(input.Platform, input.Credentials); err != nil {
+			return nil, infraerrors.BadRequest("INVALID_KIRO_CREDENTIALS", err.Error())
+		}
+	}
 	accountExtra, err := normalizeOpenAILongContextBillingExtra(input.Platform, input.Extra)
 	if err != nil {
 		return nil, err
@@ -622,6 +638,9 @@ func (s *adminServiceImpl) UpdateAccount(ctx context.Context, id int64, input *U
 	prevSchedulable := ollamaCloudSchedulableBySave(account)
 	var normalizedExtra map[string]any
 	if input.Extra != nil {
+		if _, err := kiroCreditPrice(input.Extra); err != nil {
+			return nil, err
+		}
 		normalizedExtra, err = normalizeOpenAILongContextBillingUpdateExtra(account, input)
 		if err != nil {
 			return nil, err
@@ -672,6 +691,9 @@ func (s *adminServiceImpl) UpdateAccount(ctx context.Context, id int64, input *U
 				"cannot change account type while it has a spark shadow; delete the shadow first")
 		}
 	}
+	if input.Type != "" && input.Type != account.Type && (account.Type == AccountTypeKiro || input.Type == AccountTypeKiro) {
+		return nil, infraerrors.BadRequest("INVALID_KIRO_TYPE_CHANGE", "Kiro credentials cannot be reused across account types")
+	}
 	wasOveragesEnabled := account.IsOveragesEnabled()
 
 	if input.Name != "" {
@@ -698,6 +720,11 @@ func (s *adminServiceImpl) UpdateAccount(ctx context.Context, id int64, input *U
 		}
 		// Strip SSO/password residue that must never sit next to OAuth tokens.
 		account.Credentials = SanitizeStoredCredentials(account.Platform, account.Credentials)
+	}
+	if account.Type == AccountTypeKiro {
+		if err := validateKiroAccount(account.Platform, account.Credentials); err != nil {
+			return nil, infraerrors.BadRequest("INVALID_KIRO_CREDENTIALS", err.Error())
+		}
 	}
 	// 放在 credentials 分支之外：只改账号类型（不带 credentials）的更新同样要拦，
 	// 否则 api_key 账号改成 OAuth 后会把带变量的覆写值留在 OAuth 账号上。
@@ -1101,6 +1128,9 @@ func (s *adminServiceImpl) BulkUpdateAccounts(ctx context.Context, input *BulkUp
 	// 避免多次 DB 查询。ollama_cloud 门禁需要读到「变更后状态」（credentials/extra 合并、
 	// status/schedulable 切换），所以携带这些输入时也必须预取。
 	var cachedTargets []*Account
+	if _, err := kiroCreditPrice(input.Extra); err != nil {
+		return nil, err
+	}
 	if len(input.Credentials) > 0 || input.ProxyID != nil || needMixedChannelCheck || openAISettings.any() || input.ProbeEnabled != nil || input.RateMultiplier != nil || input.Schedulable != nil || input.Status != "" || len(input.Extra) > 0 {
 		loaded, err := s.accountRepo.GetByIDs(ctx, input.AccountIDs)
 		if err != nil {
@@ -1465,7 +1495,12 @@ func (s *adminServiceImpl) RefreshAccountCredentials(ctx context.Context, id int
 	if err != nil {
 		return nil, err
 	}
-	// TODO: Implement refresh logic
+	if account.IsKiro() {
+		if _, err := readyKiroClient(ctx, s.accountRepo, account, true); err != nil {
+			return nil, err
+		}
+		return s.accountRepo.GetByID(ctx, id)
+	}
 	return account, nil
 }
 

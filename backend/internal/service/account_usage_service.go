@@ -138,6 +138,8 @@ const (
 
 // UsageCache 封装账户使用量相关的缓存
 type UsageCache struct {
+	kiroCache         sync.Map
+	kiroFlight        singleflight.Group
 	apiCache          sync.Map           // accountID -> *apiUsageCache
 	windowStatsCache  sync.Map           // windowStatsCacheKey -> *windowStatsCache
 	antigravityCache  sync.Map           // accountID -> *antigravityUsageCache
@@ -220,6 +222,7 @@ type AICredit struct {
 
 // UsageInfo 账号使用量信息
 type UsageInfo struct {
+	KiroUsage          *KiroUsageInfo `json:"kiro_usage,omitempty"`
 	Source             string         `json:"source,omitempty"`               // "passive" or "active"
 	UpdatedAt          *time.Time     `json:"updated_at,omitempty"`           // 更新时间
 	FiveHour           *UsageProgress `json:"five_hour"`                      // 5小时窗口
@@ -430,6 +433,9 @@ func (s *AccountUsageService) getUsageForAccount(ctx context.Context, account *A
 		return usage, err
 	}
 
+	if account.IsKiro() {
+		return s.getKiroUsage(ctx, account, forceProbe)
+	}
 	if account.Platform == PlatformAntigravity {
 		// Quota responses cannot establish that a refresh credential recovered.
 		return s.getAntigravityUsage(ctx, account, forceProbe)

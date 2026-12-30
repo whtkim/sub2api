@@ -105,6 +105,8 @@ const typeLabel = computed(() => {
       return 'Token'
     case 'apikey':
       return 'Key'
+    case 'kiro':
+      return 'Kiro'
     case 'bedrock':
       return 'AWS'
     case 'service_account':

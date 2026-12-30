@@ -4,8 +4,10 @@ package service
 
 import (
 	"context"
+	"net/http"
 	"testing"
 
+	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/stretchr/testify/require"
 )
 
@@ -23,6 +25,42 @@ func (r *updateAccountCredsRepoStub) Update(ctx context.Context, account *Accoun
 	r.updateCalls++
 	r.account = account
 	return nil
+}
+
+func TestKiroUpdateAccountValidatesMergedCredentials(t *testing.T) {
+	repo := &updateAccountCredsRepoStub{account: &Account{
+		ID: 2, Platform: PlatformAnthropic, Type: AccountTypeKiro, Status: StatusActive,
+		Credentials: map[string]any{
+			"auth_method": "social", "region": "us-east-1",
+			"access_token": "at-existing", "refresh_token": "rt-existing",
+		},
+	}}
+	svc := &adminServiceImpl{accountRepo: repo}
+	redacted := map[string]any{"auth_method": "social", "region": "us-east-1"}
+	updated, err := svc.UpdateAccount(context.Background(), 2, &UpdateAccountInput{
+		Credentials: redacted,
+	})
+	require.NoError(t, err)
+	require.Equal(t, 1, repo.updateCalls)
+	require.Equal(t, "at-existing", updated.Credentials["access_token"])
+	require.Equal(t, "rt-existing", updated.Credentials["refresh_token"])
+	require.NotContains(t, redacted, "access_token")
+	require.NotContains(t, redacted, "refresh_token")
+}
+
+func TestKiroRequiresCredentialsBeforeSaving(t *testing.T) {
+	repo := &updateAccountCredsRepoStub{account: &Account{ID: 2, Platform: PlatformAnthropic, Type: AccountTypeKiro}}
+	svc := &adminServiceImpl{accountRepo: repo}
+	redacted := map[string]any{"auth_method": "social", "region": "us-east-1"}
+	_, err := svc.UpdateAccount(context.Background(), 2, &UpdateAccountInput{Credentials: redacted})
+	require.Equal(t, http.StatusBadRequest, infraerrors.Code(err))
+	require.Equal(t, "INVALID_KIRO_CREDENTIALS", infraerrors.Reason(err))
+	require.Zero(t, repo.updateCalls)
+	_, err = svc.CreateAccount(context.Background(), &CreateAccountInput{
+		Platform: PlatformAnthropic, Type: AccountTypeKiro, Credentials: redacted,
+	})
+	require.Equal(t, http.StatusBadRequest, infraerrors.Code(err))
+	require.Equal(t, "INVALID_KIRO_CREDENTIALS", infraerrors.Reason(err))
 }
 
 func TestUpdateAccount_PreservesSensitiveCredsWhenIncomingOmits(t *testing.T) {

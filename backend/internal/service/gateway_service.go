@@ -671,13 +671,14 @@ func (r *AccountSelectionResult) ProfitGateActive() bool {
 
 // ClaudeUsage 表示Claude API返回的usage信息
 type ClaudeUsage struct {
-	InputTokens              int `json:"input_tokens"`
-	OutputTokens             int `json:"output_tokens"`
-	CacheCreationInputTokens int `json:"cache_creation_input_tokens"`
-	CacheReadInputTokens     int `json:"cache_read_input_tokens"`
-	CacheCreation5mTokens    int // 5分钟缓存创建token（来自嵌套 cache_creation 对象）
-	CacheCreation1hTokens    int // 1小时缓存创建token（来自嵌套 cache_creation 对象）
-	ImageOutputTokens        int `json:"image_output_tokens,omitempty"`
+	KiroCredits              *float64 `json:"-"`
+	InputTokens              int      `json:"input_tokens"`
+	OutputTokens             int      `json:"output_tokens"`
+	CacheCreationInputTokens int      `json:"cache_creation_input_tokens"`
+	CacheReadInputTokens     int      `json:"cache_read_input_tokens"`
+	CacheCreation5mTokens    int      // 5分钟缓存创建token（来自嵌套 cache_creation 对象）
+	CacheCreation1hTokens    int      // 1小时缓存创建token（来自嵌套 cache_creation 对象）
+	ImageOutputTokens        int      `json:"image_output_tokens,omitempty"`
 
 	// thinkingTokens 是 usage.output_tokens_details.thinking_tokens（output_tokens 的子集，不另计费），
 	// 只用于转 OpenAI 格式时输出 reasoning_tokens；上游给了才算数（0 也算）。
@@ -1383,6 +1384,9 @@ func (s *GatewayService) hashContent(content string) string {
 
 // GetAccessToken 获取账号凭证
 func (s *GatewayService) GetAccessToken(ctx context.Context, account *Account) (string, string, error) {
+	if account != nil && account.IsKiro() {
+		return "", "", fmt.Errorf("Kiro credentials require the Kiro gateway")
+	}
 	switch account.Type {
 	case AccountTypeOAuth, AccountTypeSetupToken:
 		// Both oauth and setup-token use OAuth token flow
@@ -1538,12 +1542,18 @@ func (s *GatewayService) listModelCatalogAccounts(ctx context.Context, groupID *
 }
 
 func (s *GatewayService) GetAvailableModels(ctx context.Context, groupID *int64, platform string) []string {
+	ids, _ := s.GetModelListing(ctx, groupID, platform)
+	return ids
+}
+
+// GetModelListing also identifies Kiro-only catalogs that must not inherit Anthropic defaults.
+func (s *GatewayService) GetModelListing(ctx context.Context, groupID *int64, platform string) ([]string, bool) {
 	cacheKey := modelsListCacheKey(groupID, platform)
 	if s.modelsListCache != nil {
 		if cached, found := s.modelsListCache.Get(cacheKey); found {
 			if models, ok := cached.([]string); ok {
 				modelsListCacheHitTotal.Add(1)
-				return cloneStringSlice(models)
+				return cloneStringSlice(models), false
 			}
 		}
 	}
@@ -1552,7 +1562,7 @@ func (s *GatewayService) GetAvailableModels(ctx context.Context, groupID *int64,
 	accounts, err := s.listModelCatalogAccounts(ctx, groupID)
 
 	if err != nil || len(accounts) == 0 {
-		return nil
+		return nil, false
 	}
 
 	// Filter by platform if specified. Mixed scheduling (a gemini group routing
@@ -1568,11 +1578,19 @@ func (s *GatewayService) GetAvailableModels(ctx context.Context, groupID *int64,
 		accounts = filtered
 	}
 
-	// Collect unique models from all accounts
+	// Keep the dynamic account catalog independent of the group list cache.
+	kiroIDs := s.kiroGroupModelIDs(ctx, accounts)
 	modelSet := make(map[string]struct{})
 	hasAnyMapping := false
 
 	for _, acc := range accounts {
+		if acc.IsKiro() {
+			for _, id := range kiroIDs[acc.ID] {
+				modelSet[id] = struct{}{}
+				hasAnyMapping = true
+			}
+			continue
+		}
 		// Default passthrough accepts models independently of model_mapping, so a
 		// stale mapping on a passthrough account must not narrow the public list.
 		// Treat it like an unmapped account: skip its mapping here and let
@@ -1608,10 +1626,13 @@ func (s *GatewayService) GetAvailableModels(ctx context.Context, groupID *int64,
 	}
 
 	// If no account has model_mapping, return nil (use default)
+	if !hasAnyMapping && len(kiroIDs) == len(accounts) && len(accounts) > 0 {
+		return []string{}, true
+	}
 	if !hasAnyMapping && platform == PlatformOpenAI {
 		models := filterRetiredOpenAIModelIDs(accounts, openai.DefaultModelIDs())
 		if len(models) != len(openai.DefaultModels) {
-			return models
+			return models, false
 		}
 	}
 	if !hasAnyMapping {
@@ -1619,7 +1640,7 @@ func (s *GatewayService) GetAvailableModels(ctx context.Context, groupID *int64,
 			s.modelsListCache.Set(cacheKey, []string(nil), s.modelsListCacheTTL)
 			modelsListCacheStoreTotal.Add(1)
 		}
-		return nil
+		return nil, false
 	}
 
 	// Convert to slice
@@ -1635,15 +1656,15 @@ func (s *GatewayService) GetAvailableModels(ctx context.Context, groupID *int64,
 		// nil means "use defaults" to listing callers; an empty filtered catalog
 		// must remain authoritative instead of resurrecting retired defaults.
 		if len(models) == 0 {
-			return models
+			return models, false
 		}
 	}
 
-	if s.modelsListCache != nil {
+	if s.modelsListCache != nil && len(kiroIDs) == 0 {
 		s.modelsListCache.Set(cacheKey, cloneStringSlice(models), s.modelsListCacheTTL)
 		modelsListCacheStoreTotal.Add(1)
 	}
-	return cloneStringSlice(models)
+	return cloneStringSlice(models), len(kiroIDs) > 0 && len(kiroIDs) == len(accounts)
 }
 
 // compositeOwnershipQueryPlatforms 返回 ownership 候选扫描的平台全集。

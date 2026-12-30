@@ -264,7 +264,34 @@ export async function importData(payload: {
   return data
 }
 
+export interface XraySubscription {
+  id: number
+  name: string
+  failed: boolean
+  refreshed_at: string
+}
+
+export interface XrayResult {
+  created: number
+  updated: number
+  unchanged: number
+}
+
+const xrayPath = '/admin/proxies/xray'
+
 export const proxiesAPI = {
+  async importXray(payload: { links: string; allow_unverified_anytls?: boolean } | { name: string; source: string }) {
+    return (await apiClient.post<XrayResult>(xrayPath + '/import', payload)).data
+  },
+  async xraySubscriptions() {
+    return (await apiClient.get<XraySubscription[]>(xrayPath + '/subscriptions')).data
+  },
+  async refreshXray(id: number) {
+    return (await apiClient.post<XrayResult>(`${xrayPath}/subscriptions/${id}/refresh`)).data
+  },
+  async unsubscribeXray(id: number) {
+    await apiClient.delete(`${xrayPath}/subscriptions/${id}`)
+  },
   list,
   getAll,
   getAllWithCount,

@@ -15,6 +15,7 @@ import (
 
 // ProxyHandler handles admin proxy management
 type ProxyHandler struct {
+	xray         *service.XrayService
 	adminService service.AdminService
 }
 

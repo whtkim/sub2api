@@ -4,6 +4,7 @@ package service
 import (
 	"encoding/json"
 	"errors"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/kiro"
 	"log/slog"
 	"math"
 	"net/url"
@@ -703,6 +704,11 @@ func stringMappingFromRaw(raw any) map[string]string {
 }
 
 func (a *Account) GetModelMapping() map[string]string {
+	if a.IsKiro() {
+		// The upstream catalog can change while a scheduler snapshot remains shared.
+		raw, _ := a.Credentials["model_mapping"].(map[string]any)
+		return a.resolveModelMapping(raw)
+	}
 	runtimeVersion := xai.RuntimeModelMappingVersion()
 	credentialsPtr := mapPtr(a.Credentials)
 	rawMapping, _ := a.Credentials["model_mapping"].(map[string]any)
@@ -762,6 +768,22 @@ func (a *Account) SharedSnapshotCurrent() bool {
 }
 
 func (a *Account) resolveModelMapping(rawMapping map[string]any) map[string]string {
+	if a.IsKiro() {
+		base := kiro.ModelMapping
+		if catalog := cachedKiroCatalog(a); catalog != nil {
+			base = catalog.mapping
+		}
+		result := make(map[string]string, len(base)+len(rawMapping))
+		for k, v := range base {
+			result[k] = v
+		}
+		for k, v := range rawMapping {
+			if mapped, ok := v.(string); ok && mapped != "" {
+				result[k] = mapped
+			}
+		}
+		return result
+	}
 	if a.Credentials == nil {
 		// Antigravity 平台使用默认映射
 		if a.Platform == domain.PlatformAntigravity {
@@ -1046,6 +1068,10 @@ func resolveRequestedModelInMapping(mapping map[string]string, requestedModel st
 // （isDeepseekServableModel）——未知模型名透传上游只会得到 404/400，并误触发
 // per-(账号,模型) 30 分钟冷却；带 [1m] 上下文后缀的写法先归一化再比对。
 func (a *Account) IsModelSupported(requestedModel string) bool {
+	if a.IsKiro() {
+		_, matched := a.ResolveMappedModel(requestedModel)
+		return matched
+	}
 	return supportsOpenAIRequestModel(a, requestedModel, false)
 }
 
@@ -1536,6 +1562,10 @@ func (a *Account) IsInterceptWarmupEnabled() bool {
 		}
 	}
 	return false
+}
+
+func (a *Account) IsKiro() bool {
+	return a != nil && a.Platform == PlatformAnthropic && a.Type == AccountTypeKiro
 }
 
 func (a *Account) IsBedrock() bool {

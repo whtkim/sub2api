@@ -53,6 +53,8 @@ const messages: Record<string, string> = {
   'usage.original': 'Original',
   'usage.userBilled': 'User billed',
   'usage.accountBilled': 'Account billed',
+  'admin.usage.kiroCreditPrice': en.usage.kiroCreditPrice,
+  'admin.accounts.kiroCreditUnit': 'credit',
   'usage.imageUnit': ' images',
   'usage.imageCount': 'Image count',
   'usage.imageBillingSize': 'Billing size',
@@ -145,6 +147,48 @@ const baseImageRow = {
 }
 
 describe('admin UsageTable tooltip', () => {
+  it('replaces the multiplier with Kiro credits and shows the saved upstream cost', async () => {
+    const row = { ...baseImageRow, billing_mode: 'token', image_count: 0, account_rate_multiplier: 3,
+      kiro_credit_price: 0.04, kiro_credits: 0.030486995356550577, account_stats_cost: 0.0012194798 }
+    const wrapper = mount(UsageTable, {
+      props: { data: [row], loading: false, columns: [] },
+      global: { stubs: { DataTable: DataTableStub, EmptyState: true, Icon: true, Teleport: true } },
+    })
+    try {
+      await wrapper.findAll('.group.relative').at(-1)!.trigger('mouseenter')
+      await nextTick()
+      const tip = wrapper.get('.fixed')
+      expect(tip.text()).toContain('0.03048700')
+      expect(tip.text()).toMatch(/0\.03048700\s*Kiro credit price\s*\$0\.04 \/ credit\s*Account billed/)
+      expect(tip.text()).toContain('$0.00121948')
+      expect(tip.text()).not.toContain('3.00x')
+      expect(tip.findAll('.border-t').some(el => el.text().includes('0.03048700'))).toBe(true)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it.each([
+    { credits: 0, expected: '0.00000000' },
+    { credits: 0.000271243781, expected: '0.00027124' },
+  ])('shows Kiro credits $credits only in the cost tooltip with eight decimals', async ({ credits, expected }) => {
+    const row = { ...baseImageRow, kiro_credits: credits, kiro_credit_price: 0.04, account_stats_cost: credits * 0.04 }
+    const wrapper = mount(UsageTable, {
+      props: { data: [row], loading: false, columns: [] },
+      global: { stubs: { DataTable: DataTableStub, EmptyState: true, Icon: true, Teleport: true } },
+    })
+    try {
+      expect(wrapper.text()).not.toContain('admin.usage.kiroCredits')
+      expect(wrapper.text()).toContain('A $' + row.account_stats_cost.toFixed(8))
+      await wrapper.findAll('.group.relative').at(-1)!.trigger('mouseenter')
+      await nextTick()
+      const detail = wrapper.get('.fixed').findAll('.border-t').find(el => el.text().includes('admin.usage.kiroCredits'))
+      expect(detail?.get('span:last-child').text()).toBe(expected)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('shows the two OpenAI cache-write buckets without Anthropic lifetime labels', async () => {
     const row = { ...baseImageRow, image_count: 0, billing_mode: 'token', cache_creation_tokens: 2399, cache_creation_30m_tokens: 9, cache_creation_12h_tokens: 2390 }
     const wrapper = mount(UsageTable, {

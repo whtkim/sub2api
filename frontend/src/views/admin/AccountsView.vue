@@ -362,7 +362,8 @@
           </template>
           <template #cell-rate_multiplier="{ row }">
             <span class="inline-flex items-center gap-1 text-sm font-mono text-gray-700 dark:text-gray-300">
-              <span>{{ formatMultiplier(row.rate_multiplier ?? 1) }}x</span>
+              <span v-if="row.type === 'kiro'">${{ row.extra?.kiro_credit_price ?? defaultKiroCreditPrice }}/{{ t('admin.accounts.kiroCreditUnit') }}</span>
+              <span v-else>{{ formatMultiplier(row.rate_multiplier ?? 1) }}x</span>
               <span
                 v-if="row.extra?.upstream_billing_rate_sync_enabled === true"
                 class="inline-flex cursor-help text-emerald-600 dark:text-emerald-400"
@@ -503,6 +504,7 @@
 </template>
 
 <script setup lang="ts">
+import { defaultKiroCreditPrice } from '@/utils/kiroBilling'
 import { ref, reactive, computed, onMounted, onUnmounted, toRaw, watch } from 'vue'
 import { useIntervalFn } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
@@ -808,7 +810,7 @@ const buildDefaultTodayStats = (): WindowStats => ({
 
 const accountSupportsBatchUsage = (account: Account) => {
   if (account.platform === 'anthropic') {
-    return account.type === 'oauth' || account.type === 'setup-token'
+    return account.type === 'oauth' || account.type === 'setup-token' || account.type === 'kiro'
   }
   if (account.platform === 'gemini') return true
   if (account.platform === 'antigravity') return account.type === 'oauth'

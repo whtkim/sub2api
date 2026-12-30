@@ -220,6 +220,28 @@
       </div>
     </template>
 
+    <template v-else-if="account.type === 'kiro'">
+      <div class="space-y-1 text-xs tabular-nums" data-testid="kiro-credits">
+        <div class="flex items-center gap-2">
+          <strong v-if="kiroCredits && !error" :class="kiroCredits.remaining_credits === 0 ? 'text-red-500' : 'text-teal-600 dark:text-teal-400'">
+            {{ t('admin.accounts.kiroRemaining', { value: formatCredits(kiroCredits.remaining_credits) }) }}
+          </strong>
+          <span v-else>{{ loading ? t('common.loading') : t('admin.accounts.kiroUnavailable') }}</span>
+          <button type="button" :disabled="loading" :title="t('admin.accounts.kiroRefresh')"
+            :aria-label="t('admin.accounts.kiroRefresh')" class="text-gray-500 hover:text-teal-600"
+            @click.stop="refreshKiroCredits">
+            <Icon name="refresh" size="xs" :class="{ 'animate-spin': loading }" />
+          </button>
+        </div>
+        <template v-if="kiroCredits && !error">
+          <div>{{ usageInfo?.kiro_usage?.subscription?.title || 'Kiro' }} · {{ t('admin.accounts.kiroUsed', {
+            used: formatCredits(kiroCredits.total_used), total: formatCredits(kiroCredits.total_limit)
+          }) }}</div>
+          <div v-if="kiroReset" class="text-gray-500">{{ t('admin.accounts.kiroReset', { time: formatDateTime(kiroReset) }) }}</div>
+          <div v-if="usageInfo?.updated_at" class="text-gray-500">{{ t('admin.accounts.kiroUpdated', { time: formatDateTime(usageInfo.updated_at) }) }}</div>
+        </template>
+      </div>
+    </template>
     <!-- Antigravity OAuth accounts: fetch usage from API -->
     <template v-else-if="account.platform === 'antigravity' && account.type === 'oauth'">
       <div v-if="todayStats" class="mb-1 text-[10px] text-gray-500 dark:text-gray-400">
@@ -789,6 +811,7 @@ import { enqueueUsageRequest } from '@/utils/usageLoadQueue'
 import { formatCompactNumber, formatDateTime } from '@/utils/format'
 import { isOfficialGeminiBaseUrl } from '@/utils/geminiExplicitCache'
 import { supportsAccountQuota } from '@/utils/accountQuota'
+import Icon from '@/components/icons/Icon.vue'
 import UsageProgressBar from './UsageProgressBar.vue'
 import AccountQuotaInfo from './AccountQuotaInfo.vue'
 import ClaudeResetCreditsCell from './ClaudeResetCreditsCell.vue'
@@ -885,12 +908,12 @@ const showUsageWindows = computed(() => {
   if (isMultiProtocolApiKeyPlatform(props.account.platform)) {
     return true
   }
-  return props.account.type === 'oauth' || props.account.type === 'setup-token'
+  return props.account.type === 'oauth' || props.account.type === 'setup-token' || props.account.type === 'kiro'
 })
 
 const shouldFetchUsage = computed(() => {
   if (props.account.platform === 'anthropic') {
-    return props.account.type === 'oauth' || props.account.type === 'setup-token'
+    return props.account.type === 'oauth' || props.account.type === 'setup-token' || props.account.type === 'kiro'
   }
   if (props.account.platform === 'gemini') {
     return !isGeminiThirdPartyApiKey.value && !isGeminiVertex.value
@@ -1625,6 +1648,24 @@ const loadUsage = async (options?: { source?: 'passive' | 'active'; bypassCache?
     if (!unmounted.value) loading.value = false
   }
 }
+
+const kiroCredits = computed(() => usageInfo.value?.kiro_usage?.usage_breakdown?.find(
+  item => typeof item.remaining_credits === 'number'
+))
+const kiroReset = computed(() => kiroCredits.value?.next_date_reset || usageInfo.value?.kiro_usage?.next_date_reset)
+const formatCredits = (value?: number) => value?.toLocaleString(undefined, { maximumFractionDigits: 9 })
+const refreshKiroCredits = () => loadUsage({ source: 'active', bypassCache: true })
+
+watch(() => [props.account.id, props.account.type] as const, ([, type], _, onCleanup) => {
+  if (type !== 'kiro' || typeof window === 'undefined') return
+  const poll = () => {
+    if (!document.hidden && !loading.value && (!shouldLazyLoadOnMobile.value || hasEnteredViewport.value)) {
+      void refreshKiroCredits()
+    }
+  }
+  const timer = window.setInterval(poll, 180_000)
+  onCleanup(() => window.clearInterval(timer))
+}, { immediate: true })
 
 const flushPendingAutoLoad = () => {
   if (!pendingAutoLoad.value) return

@@ -94,6 +94,18 @@ func (s *GatewayService) ForwardAsResponses(
 
 	// 3. Force upstream streaming (Anthropic works best with streaming)
 	anthropicReq.Stream = true
+	if account.IsKiro() {
+		converted, err := json.Marshal(anthropicReq)
+		if err != nil {
+			return nil, err
+		}
+		return s.forwardKiroBody(ctx, c, account, converted, parsed, startTime, func(resp *http.Response, upstreamModel string) (*ForwardResult, error) {
+			if clientStream {
+				return s.handleResponsesStreamingResponse(resp, c, originalModel, upstreamModel, extractCCReasoningEffortFromBody(body), startTime, clientToolMapping)
+			}
+			return s.handleResponsesBufferedStreamingResponse(resp, c, originalModel, upstreamModel, extractCCReasoningEffortFromBody(body), startTime, clientToolMapping)
+		})
+	}
 	reqStream := true
 
 	logger.L().Debug("gateway forward_as_responses: model mapping applied",

@@ -107,6 +107,9 @@ func (s *adminServiceImpl) UpdateProxy(ctx context.Context, id int64, input *Upd
 	}
 
 	// Merge only supplied fields, then validate the resulting fallback configuration.
+	if proxy.Protocol == "xray" && (input.Protocol != "" || input.Host != "" || input.Port != 0 || input.Username != nil || input.Password != nil) {
+		return nil, infraerrors.BadRequest("XRAY_MANAGED", "Xray connection settings are managed by import")
+	}
 	mode := proxy.FallbackMode
 	if input.FallbackMode != "" {
 		mode = input.FallbackMode

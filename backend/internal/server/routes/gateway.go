@@ -492,6 +492,11 @@ func RegisterGatewayRoutes(
 	// Antigravity 模型列表
 	r.GET("/antigravity/models", gin.HandlerFunc(apiKeyAuth), requireGroupAnthropic, h.Gateway.AntigravityModels)
 
+	kiroV1 := r.Group("/kiro/v1", bodyLimit, clientRequestID, opsErrorLogger, endpointNorm, middleware.ForcePlatform(service.PlatformAnthropic), gin.HandlerFunc(apiKeyAuth), groupModelAllowlist, rejectConflictingFields, requireGroupAnthropic)
+	kiroV1.POST("/messages", h.Gateway.Messages)
+	kiroV1.GET("/models", h.Gateway.Models)
+	kiroV1.GET("/usage", h.Gateway.Usage)
+
 	// Antigravity 专用路由（仅使用 antigravity 账户，不混合调度）
 	antigravityV1 := r.Group("/antigravity/v1")
 	antigravityV1.Use(bodyLimit)

@@ -1304,6 +1304,9 @@ func (s *GatewayService) gatewaySchedulingModelSupported(ctx context.Context, ac
 	if account == nil || requestedModel == "" {
 		return true
 	}
+	if account.IsKiro() {
+		_, _ = loadKiroCatalog(ctx, s.accountRepo, account, false)
+	}
 	if GenericCompositePoolActive(ctx) {
 		claimModel := requestedModel
 		if publicModel, ok := RequestedPublicModelFromContext(ctx); ok && publicModel != "" {
@@ -2877,6 +2880,9 @@ func (s *GatewayService) isModelSupportedByAccountWithContext(ctx context.Contex
 
 // isModelSupportedByAccount 根据账户平台检查模型支持（无 context，用于非 Antigravity 平台）
 func (s *GatewayService) isModelSupportedByAccount(account *Account, requestedModel string) bool {
+	if account.IsKiro() {
+		return account.IsModelSupported(requestedModel)
+	}
 	if account.Platform == PlatformAntigravity {
 		if strings.TrimSpace(requestedModel) == "" {
 			return true

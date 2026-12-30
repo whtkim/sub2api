@@ -45,7 +45,7 @@ func TestGatewayService_ListSchedulableAccounts_DoesNotFilterUnsupportedThreshol
 		accounts: []Account{
 			{
 				ID:          3101,
-				Platform:    PlatformKiro,
+				Platform:    "unsupported-test-platform",
 				Status:      StatusActive,
 				Schedulable: true,
 				Credentials: map[string]any{
@@ -58,7 +58,7 @@ func TestGatewayService_ListSchedulableAccounts_DoesNotFilterUnsupportedThreshol
 			},
 			{
 				ID:          3102,
-				Platform:    PlatformKiro,
+				Platform:    "unsupported-test-platform",
 				Status:      StatusActive,
 				Schedulable: true,
 				Extra: map[string]any{
@@ -77,7 +77,7 @@ func TestGatewayService_ListSchedulableAccounts_DoesNotFilterUnsupportedThreshol
 		rateLimitService: rateLimitService,
 	}
 
-	accounts, useMixed, err := svc.listSchedulableAccounts(context.Background(), nil, PlatformKiro, false)
+	accounts, useMixed, err := svc.listSchedulableAccounts(context.Background(), nil, "unsupported-test-platform", false)
 
 	require.NoError(t, err)
 	require.False(t, useMixed)

@@ -209,7 +209,7 @@ func TestRateLimitService_ApplyAccountSchedulingThreshold_UnsupportedPlatformDoe
 
 	account := &Account{
 		ID:          2002,
-		Platform:    PlatformKiro,
+		Platform:    "unsupported-test-platform",
 		Status:      StatusActive,
 		Schedulable: true,
 		Credentials: map[string]any{

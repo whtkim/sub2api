@@ -33,7 +33,7 @@
             }}</span>
             <span class="text-sm text-gray-500 dark:text-gray-400">
               {{
-                isOpenAI
+                account.type === 'kiro' ? 'Kiro' : isOpenAI
                   ? t('admin.accounts.openaiAccount')
                   : isGemini
                     ? t('admin.accounts.geminiAccount')
@@ -49,7 +49,7 @@
       </div>
 
       <!-- Add Method Selection (Claude only) -->
-      <fieldset v-if="isAnthropic" class="border-0 p-0">
+      <fieldset v-if="isAnthropic && account.type !== 'kiro'" class="border-0 p-0">
         <legend class="input-label">{{ t('admin.accounts.oauth.authMethod') }}</legend>
         <div class="mt-2 flex gap-4">
           <label class="flex cursor-pointer items-center">
@@ -120,7 +120,8 @@
         </div>
       </div>
 
-      <OAuthAuthorizationFlow
+      <KiroAuth v-if="account.type === 'kiro' && show" :proxy-id="account.proxy_id" :save="saveKiro" />
+      <OAuthAuthorizationFlow v-else-if="account.type !== 'kiro'"
         ref="oauthFlowRef"
         :add-method="addMethod"
         :auth-url="currentAuthUrl"
@@ -206,6 +207,7 @@ import { useGrokOAuth } from '@/composables/useGrokOAuth'
 import type { Account } from '@/types'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import Icon from '@/components/icons/Icon.vue'
+import KiroAuth from '@/components/account/KiroAuth.vue'
 import OAuthAuthorizationFlow from '@/components/account/OAuthAuthorizationFlow.vue'
 
 // Type for exposed OAuthAuthorizationFlow component
@@ -322,6 +324,24 @@ const canExchangeCode = computed(() => {
   const loading = currentLoading.value
   return authCode.trim() && sessionId && !loading
 })
+
+async function saveKiro(credentials: Record<string, unknown>) {
+  const account = props.account
+  if (!account || account.type !== 'kiro') return
+  try {
+    const mapping = account.credentials?.model_mapping
+    await adminAPI.accounts.update(account.id, {
+      type: 'kiro',
+      credentials: mapping ? { model_mapping: mapping, ...credentials } : credentials
+    })
+    const updatedAccount = await adminAPI.accounts.clearError(account.id)
+    appStore.showSuccess(t('admin.accounts.reAuthorizedSuccess'))
+    emit('reauthorized', updatedAccount)
+    handleClose()
+  } catch {
+    appStore.showError(t('admin.accounts.oauth.authFailed'))
+  }
+}
 
 // Watchers
 watch(

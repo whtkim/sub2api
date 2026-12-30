@@ -1416,7 +1416,14 @@ func (h *GatewayHandler) Models(c *gin.Context) {
 	}
 
 	// Get available models from account configurations for the selected group platform.
-	availableModels := h.gatewayService.GetAvailableModels(c.Request.Context(), groupID, platform)
+	availableModels, kiroOnly := h.gatewayService.GetModelListing(c.Request.Context(), groupID, platform)
+	if kiroOnly {
+		if apiKey != nil && apiKey.Group != nil && apiKey.Group.ModelAllowlistEnabled() {
+			availableModels = service.FilterKiroModelListing(availableModels, apiKey.Group.ModelAllowlist)
+		}
+		writeModelsList(c, platform, availableModels)
+		return
+	}
 	if platform == service.PlatformAnthropic {
 		var group *service.Group
 		if apiKey != nil {

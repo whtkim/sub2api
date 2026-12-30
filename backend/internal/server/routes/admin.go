@@ -67,6 +67,7 @@ func RegisterAdminRoutes(
 		registerCNProviderRoutes(admin, h)
 
 		// 代理管理
+		registerKiroOAuthRoutes(admin, h)
 		registerProxyRoutes(admin, h, stepUpAuth)
 
 		// 卡密管理
@@ -530,6 +531,10 @@ func registerProxyRoutes(admin *gin.RouterGroup, h *handler.Handlers, stepUpAuth
 		// 代理导出泄露账号密码原文——要求 step-up 2FA
 		proxies.GET("/data", gin.HandlerFunc(stepUpAuth), h.Admin.Proxy.ExportData)
 		proxies.POST("/data", h.Admin.Proxy.ImportData)
+		proxies.POST("/xray/import", h.Admin.Proxy.ImportXray)
+		proxies.GET("/xray/subscriptions", h.Admin.Proxy.XraySubscriptions)
+		proxies.POST("/xray/subscriptions/:subscription/refresh", h.Admin.Proxy.XraySubscription)
+		proxies.DELETE("/xray/subscriptions/:subscription", h.Admin.Proxy.XraySubscription)
 		proxies.GET("/:id", h.Admin.Proxy.GetByID)
 		proxies.POST("", h.Admin.Proxy.Create)
 		proxies.PUT("/:id", h.Admin.Proxy.Update)
@@ -909,5 +914,16 @@ func channelMonitorModeV2Guard(settingService *service.SettingService) gin.Handl
 			return
 		}
 		c.Next()
+	}
+}
+
+func registerKiroOAuthRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
+	kiro := admin.Group("/kiro")
+	{
+		kiro.POST("/oauth/device", h.Admin.KiroOAuth.StartDeviceAuth)
+		kiro.POST("/oauth/social", h.Admin.KiroOAuth.StartSocialAuth)
+		kiro.POST("/oauth/social/complete", h.Admin.KiroOAuth.CompleteSocialAuth)
+		kiro.GET("/oauth/session/:session_id", h.Admin.KiroOAuth.GetSession)
+		kiro.DELETE("/oauth/session/:session_id", h.Admin.KiroOAuth.CancelSession)
 	}
 }

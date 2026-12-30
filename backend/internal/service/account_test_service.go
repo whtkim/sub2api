@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/kiro"
 	"image"
 	_ "image/gif"
 	_ "image/jpeg"
@@ -420,6 +421,9 @@ func (s *AccountTestService) TestAccountConnection(c *gin.Context, accountID int
 		return s.testGrokAccountConnection(c, account, modelID, prompt, mode, testOpts)
 	}
 
+	if account.IsKiro() {
+		return s.testKiroConnection(c, account, modelID, prompt)
+	}
 	if account.Platform == PlatformAntigravity {
 		return s.routeAntigravityTest(c, account, modelID, prompt)
 	}
@@ -3418,4 +3422,39 @@ func parseTestSSEOutput(body string) (responseText, errMsg string) {
 	}
 	responseText = strings.Join(texts, "")
 	return
+}
+
+func (s *AccountTestService) testKiroConnection(c *gin.Context, account *Account, model, prompt string) error {
+	ctx := c.Request.Context()
+	_, _ = loadKiroCatalog(ctx, s.accountRepo, account, false)
+	model = defaultString(model, kiro.DefaultHealthModel)
+	c.Header("Content-Type", "text/event-stream")
+	c.Header("Cache-Control", "no-cache")
+	s.sendEvent(c, TestEvent{Type: "test_start", Model: model})
+	if !account.IsModelSupported(model) {
+		return s.sendErrorAndEnd(c, "Unsupported Kiro model")
+	}
+	client, err := readyKiroClient(ctx, s.accountRepo, account, false)
+	if err != nil {
+		return s.sendErrorAndEnd(c, "Kiro authentication failed")
+	}
+	req, _, err := client.BuildHTTPRequest(ctx, kiro.Request{Model: account.GetMappedModel(model), Messages: []kiro.Message{{Role: "user", Content: defaultString(prompt, "Reply with OK")}}})
+	if err != nil {
+		return s.sendErrorAndEnd(c, "Failed to prepare Kiro request")
+	}
+	resp, err := s.httpUpstream.DoWithTLS(req, resolveAccountProxyURL(account), account.ID, account.Concurrency, s.tlsFPProfileService.ResolveTLSProfile(account))
+	if err != nil {
+		return s.sendErrorAndEnd(c, "Kiro request failed")
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return s.sendErrorAndEnd(c, kiroTestFailure(resp, client.Credentials()))
+	}
+	output, err := readKiroResponse(resp)
+	if err != nil || output.Content == "" {
+		return s.sendErrorAndEnd(c, "Invalid Kiro response")
+	}
+	s.sendEvent(c, TestEvent{Type: "content", Text: output.Content})
+	s.sendEvent(c, TestEvent{Type: "test_complete", Success: true})
+	return nil
 }

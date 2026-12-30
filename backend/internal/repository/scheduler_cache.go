@@ -1727,6 +1727,7 @@ func filterSchedulerExtra(extra map[string]any) map[string]any {
 		// 裁掉它，白名单账号会在选号阶段被整体误判为 model_not_supported，
 		// 表现为 ollama_cloud 分组恒 no available accounts。
 		service.OllamaCloudAllowedModelsExtraKey,
+		service.KiroCreditPriceKey,
 		// ollama_cloud legacy 账号的 5h/7d 调度阈值停调跑在本投影上：
 		// 缺该快照键会导致快照态 decodeOllamaCloudUsageSnapshot 恒为 nil 而失去停调保护。
 		service.OllamaCloudUsageSnapshotExtraKey,

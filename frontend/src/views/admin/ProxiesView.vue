@@ -79,6 +79,10 @@
             <button @click="showExportDataDialog = true" class="btn btn-secondary">
               {{ selectedCount > 0 ? t('admin.proxies.dataExportSelected') : t('admin.proxies.dataExport') }}
             </button>
+            <button @click="showXray = true" class="btn btn-secondary">
+              <Icon name="plus" size="md" class="mr-2" />
+              Xray
+            </button>
             <button @click="showCreateModal = true" class="btn btn-primary">
               <Icon name="plus" size="md" class="mr-2" />
               {{ t('admin.proxies.createProxy') }}
@@ -135,7 +139,7 @@
           <template #cell-address="{ row }">
             <div class="flex items-center gap-1.5">
               <code class="code text-xs">{{ row.host }}:{{ row.port }}</code>
-              <div class="relative">
+              <div v-if="row.protocol !== 'xray'" class="relative">
                 <button
                   type="button"
                   class="rounded p-0.5 text-gray-400 hover:text-primary-600 dark:hover:text-primary-400"
@@ -377,6 +381,7 @@
     </TablePageLayout>
 
     <!-- Create Proxy Modal -->
+    <XrayDialog v-if="showXray" @close="showXray = false" @changed="loadProxies" />
     <BaseDialog
       :show="showCreateModal"
       :title="t('admin.proxies.createProxy')"
@@ -687,11 +692,11 @@
           <label class="input-label">{{ t('admin.proxies.name') }}</label>
           <input v-model="editForm.name" type="text" required class="input" />
         </div>
-        <div>
+        <div v-if="editForm.protocol !== 'xray'">
           <label class="input-label">{{ t('admin.proxies.protocol') }}</label>
           <Select v-model="editForm.protocol" :options="protocolSelectOptions" />
         </div>
-        <div class="grid grid-cols-2 gap-4">
+        <div v-if="editForm.protocol !== 'xray'" class="grid grid-cols-2 gap-4">
           <div>
             <label class="input-label">{{ t('admin.proxies.host') }}</label>
             <input v-model="editForm.host" type="text" required class="input" />
@@ -708,11 +713,11 @@
             />
           </div>
         </div>
-        <div>
+        <div v-if="editForm.protocol !== 'xray'">
           <label class="input-label">{{ t('admin.proxies.username') }}</label>
           <input v-model="editForm.username" type="text" class="input" />
         </div>
-        <div>
+        <div v-if="editForm.protocol !== 'xray'">
           <label class="input-label">{{ t('admin.proxies.password') }}</label>
           <div class="relative">
             <input
@@ -988,6 +993,7 @@ import BaseDialog from '@/components/common/BaseDialog.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import ImportDataModal from '@/components/admin/proxy/ImportDataModal.vue'
+import XrayDialog from '@/components/admin/proxy/XrayDialog.vue'
 import Select from '@/components/common/Select.vue'
 import ProxyAdBanner from '@/components/common/ProxyAdBanner.vue'
 import Icon from '@/components/icons/Icon.vue'
@@ -1021,6 +1027,7 @@ const columns = computed<Column[]>(() => [
 // Filter options
 const protocolOptions = computed(() => [
   { value: '', label: t('admin.proxies.allProtocols') },
+  { value: 'xray', label: 'Xray' },
   { value: 'http', label: 'HTTP' },
   { value: 'https', label: 'HTTPS' },
   { value: 'socks5', label: 'SOCKS5' },
@@ -1068,6 +1075,7 @@ const sortState = reactive({
 })
 
 const showCreateModal = ref(false)
+const showXray = ref(false)
 const createPasswordVisible = ref(false)
 const showEditModal = ref(false)
 const editPasswordVisible = ref(false)
@@ -1468,10 +1476,12 @@ const handleUpdateProxy = async () => {
   try {
     const updateData: any = {
       name: editForm.name.trim(),
-      protocol: editForm.protocol,
-      host: editForm.host.trim(),
-      port: editForm.port,
-      username: editForm.username.trim(),
+      ...(editForm.protocol === 'xray' ? {} : {
+        protocol: editForm.protocol,
+        host: editForm.host.trim(),
+        port: editForm.port,
+        username: editForm.username.trim()
+      }),
       status: editForm.status,
       expires_at: editForm.expires_at ? Math.floor(new Date(editForm.expires_at).getTime() / 1000) : null,
       fallback_mode: editForm.fallback_mode,

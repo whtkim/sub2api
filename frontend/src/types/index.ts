@@ -954,9 +954,9 @@ export type KnownAccountPlatform = 'anthropic' | 'openai' | 'gemini' | 'antigrav
  * `string & {}` 保留内置平台的字面量补全。
  */
 export type AccountPlatform = KnownAccountPlatform | (string & {})
-export type AccountType = 'oauth' | 'setup-token' | 'apikey' | 'upstream' | 'bedrock' | 'service_account'
+export type AccountType = 'kiro' | 'oauth' | 'setup-token' | 'apikey' | 'upstream' | 'bedrock' | 'service_account'
 export type OAuthAddMethod = 'oauth' | 'setup-token'
-export type ProxyProtocol = 'http' | 'https' | 'socks5' | 'socks5h'
+export type ProxyProtocol = 'http' | 'https' | 'socks5' | 'socks5h' | 'xray'
 
 // Claude Model type (returned by /v1/models and account models API)
 export interface ClaudeModel {
@@ -1537,6 +1537,21 @@ export interface AccountUsageInfo {
   gemini_shared_minute?: UsageProgress | null
   gemini_pro_minute?: UsageProgress | null
   gemini_flash_minute?: UsageProgress | null
+  kiro_usage?: {
+    subscription?: { title?: string, type?: string }
+    days_until_reset: number
+    next_date_reset?: string
+    usage_breakdown?: {
+      resource_type?: string
+      display_name?: string
+      current_usage: number
+      usage_limit: number
+      remaining_credits?: number
+      total_used: number
+      total_limit: number
+      next_date_reset?: string
+    }[]
+  }
   antigravity_quota?: Record<string, AntigravityModelQuota> | null
   // Per-group 5-hour and weekly windows (retrieveUserQuotaSummary); every model of a group shares them.
   antigravity_quota_groups?: AntigravityQuotaGroup[] | null
@@ -1919,6 +1934,8 @@ export interface UsageLogAccountSummary {
 }
 
 export interface AdminUsageLog extends UsageLog {
+  kiro_credits?: number | null
+  kiro_credit_price?: number | null
   upstream_model?: string | null
   upstream_reasoning_effort?: string | null
   upstream_response_model?: string | null

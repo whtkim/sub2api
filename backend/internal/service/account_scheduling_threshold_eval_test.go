@@ -432,7 +432,7 @@ func TestEvaluateAccountSchedulingThreshold_UnsupportedPlatformsDoNotPause(t *te
 		},
 		{
 			name:      "kiro",
-			platform:  PlatformKiro,
+			platform:  "unsupported-test-platform",
 			threshold: 90,
 			extra: map[string]any{
 				"kiro_sched_utilization": 99.0,

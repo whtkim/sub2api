@@ -150,6 +150,7 @@ function mountModal(groups: any[] = []) {
     global: {
       stubs: {
         BaseDialog: BaseDialogStub,
+        KiroAuth: { props: ['save'], template: '<button data-test="kiro-save" @click="save({ access_token: 123 })">Save</button>' },
         OAuthAuthorizationFlow: OAuthAuthorizationFlowStub,
         ConfirmDialog: true,
         Select: true,
@@ -224,6 +225,20 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
   })
 
   afterEach(() => vi.useRealTimers())
+
+  it('offers Kiro under Anthropic and saves an account of type kiro', async () => {
+    const wrapper = mountModal()
+    await selectButtonByText(wrapper, 'OpenAI')
+    expect(wrapper.text()).not.toContain('Kiro')
+    await selectButtonByText(wrapper, 'Anthropic')
+    await selectButtonByText(wrapper, 'Kiro')
+    await wrapper.get('form#create-account-form input[type="text"]').setValue('Kiro test')
+    await wrapper.get('form#create-account-form').trigger('submit.prevent')
+    await wrapper.get('[data-test="kiro-save"]').trigger('click')
+    await flushPromises()
+    expect(createAccountMock).toHaveBeenCalledWith(expect.objectContaining({ platform: 'anthropic', type: 'kiro' }))
+    wrapper.unmount()
+  })
 
   it('fills the name and notes from the unsaved API key and its adaptive Chat URL', async () => {
     const wrapper = mountModal()

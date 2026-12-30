@@ -83,6 +83,18 @@ func (s *GatewayService) ForwardAsChatCompletions(
 
 	// 3. Force upstream streaming
 	anthropicReq.Stream = true
+	if account.IsKiro() {
+		converted, err := json.Marshal(anthropicReq)
+		if err != nil {
+			return nil, err
+		}
+		return s.forwardKiroBody(ctx, c, account, converted, parsed, startTime, func(resp *http.Response, upstreamModel string) (*ForwardResult, error) {
+			if clientStream {
+				return s.handleCCStreamingFromAnthropic(resp, c, originalModel, upstreamModel, extractCCReasoningEffortFromBody(body), startTime)
+			}
+			return s.handleCCBufferedFromAnthropic(resp, c, originalModel, upstreamModel, extractCCReasoningEffortFromBody(body), startTime)
+		})
+	}
 	reqStream := true
 
 	// 4. Enable top-level automatic prompt caching for Claude API-key upstreams

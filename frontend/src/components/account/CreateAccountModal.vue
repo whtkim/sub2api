@@ -389,6 +389,36 @@
 
           <button
             type="button"
+            @click="accountCategory = 'kiro'"
+            :class="[
+              'flex items-center gap-3 rounded-lg border-2 p-3 text-left transition-all',
+              accountCategory === 'kiro'
+                ? 'border-violet-500 bg-violet-50 dark:bg-violet-900/20'
+                : 'border-gray-200 hover:border-violet-300 dark:border-dark-600 dark:hover:border-violet-700'
+            ]"
+          >
+            <div
+              :class="[
+                'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
+                accountCategory === 'kiro'
+                  ? 'bg-violet-500 text-white'
+                  : 'bg-gray-100 text-gray-500 dark:bg-dark-600 dark:text-gray-400'
+              ]"
+            >
+              <Icon name="cloud" size="sm" />
+            </div>
+            <div>
+              <span class="block text-sm font-medium text-gray-900 dark:text-white">{{
+                'Kiro'
+              }}</span>
+              <span class="text-xs text-gray-500 dark:text-gray-400">{{
+                t('admin.accounts.kiroDesc')
+              }}</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
             @click="accountCategory = 'service_account'"
             :class="[
               'flex items-center gap-3 rounded-lg border-2 p-3 text-left transition-all',
@@ -1622,7 +1652,7 @@
       </div>
 
       <!-- Add Method (only for Anthropic OAuth-based type) -->
-      <div v-if="form.platform === 'anthropic' && isOAuthFlow">
+      <div v-if="form.platform === 'anthropic' && accountCategory === 'oauth-based'">
         <label class="input-label">{{ t('admin.accounts.addMethod') }}</label>
         <div class="mt-2 flex gap-4">
           <label class="flex cursor-pointer items-center">
@@ -3412,7 +3442,11 @@
           />
           <p class="input-hint">{{ t('admin.accounts.priorityHint') }}</p>
         </div>
-        <div>
+        <div v-if="form.type === 'kiro'">
+          <label class="input-label">{{ t('admin.accounts.kiroCreditPrice') }}</label>
+          <input v-model.number="kiroCreditPrice" type="number" min="0" step="any" required class="input" data-testid="kiro-credit-price" />
+        </div>
+        <div v-else>
           <label class="input-label">{{ t('admin.accounts.billingRateMultiplier') }}</label>
           <input v-model.number="form.rate_multiplier" type="number" min="0" step="0.001" class="input" />
           <p class="input-hint">{{ t('admin.accounts.billingRateMultiplierHint') }}</p>
@@ -3954,7 +3988,8 @@
 
     <!-- Step 2: OAuth Authorization -->
     <div v-else class="space-y-5">
-      <OAuthAuthorizationFlow
+      <KiroAuth v-if="form.type === 'kiro' && show" :proxy-id="form.proxy_id" :save="saveKiro" />
+      <OAuthAuthorizationFlow v-else-if="form.type !== 'kiro'"
         ref="oauthFlowRef"
         :add-method="form.platform === 'anthropic' ? addMethod : 'oauth'"
         :auth-url="currentAuthUrl"
@@ -4304,6 +4339,7 @@
 </template>
 
 <script setup lang="ts">
+import { defaultKiroCreditPrice } from '@/utils/kiroBilling'
 import { ref, reactive, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
@@ -4417,6 +4453,7 @@ import {
   resolveOpenAIWSModeHintKey,
   type OpenAIWSMode
 } from '@/utils/openaiWsMode'
+import KiroAuth from './KiroAuth.vue'
 import OAuthAuthorizationFlow from './OAuthAuthorizationFlow.vue'
 
 // Type for exposed OAuthAuthorizationFlow component
@@ -4441,6 +4478,7 @@ const browserTimeZone = getBrowserTimeZone()
 const oauthStepTitle = computed(() => {
   if (form.platform === 'openai') return t('admin.accounts.oauth.openai.title')
   if (form.platform === 'gemini') return t('admin.accounts.oauth.gemini.title')
+  if (form.type === 'kiro') return 'Kiro'
   if (form.platform === 'antigravity') return t('admin.accounts.oauth.antigravity.title')
   if (form.platform === 'grok') return t('admin.accounts.oauth.grok.title')
   return t('admin.accounts.oauth.title')
@@ -4592,7 +4630,7 @@ interface TempUnschedRuleForm {
 // State
 const step = ref(1)
 const submitting = ref(false)
-const accountCategory = ref<'oauth-based' | 'apikey' | 'bedrock' | 'service_account'>('oauth-based') // UI selection for account category
+const accountCategory = ref<'oauth-based' | 'apikey' | 'kiro' | 'bedrock' | 'service_account'>('oauth-based') // UI selection for account category
 const addMethod = ref<AddMethod>('oauth') // For oauth-based: 'oauth' or 'setup-token'
 const apiKeyBaseUrl = ref('https://api.anthropic.com')
 const apiKeyValue = ref('')
@@ -5294,6 +5332,7 @@ const tempUnschedPresets = computed(() => [
   }
 ])
 
+const kiroCreditPrice = ref<number | ''>(defaultKiroCreditPrice)
 const form = reactive({
   name: '',
   notes: '',
@@ -5319,7 +5358,7 @@ const isOAuthFlow = computed(() => {
   if (form.platform === 'anthropic' && accountCategory.value === 'bedrock') {
     return false
   }
-  return accountCategory.value === 'oauth-based'
+  return accountCategory.value === 'oauth-based' || (form.platform === 'anthropic' && accountCategory.value === 'kiro')
 })
 
 const isGrokSSOInputMethod = computed(() => form.platform === 'grok' && oauthFlowRef.value?.inputMethod === 'sso_cookie')
@@ -5391,8 +5430,8 @@ watch(
       return
     }
     // Bedrock 类型
-    if (form.platform === 'anthropic' && category === 'bedrock') {
-      form.type = 'bedrock' as AccountType
+    if (form.platform === 'anthropic' && (category === 'bedrock' || category === 'kiro')) {
+      form.type = category
       return
     }
     if ((form.platform === 'gemini' || form.platform === 'anthropic') && category === 'service_account') {
@@ -5467,7 +5506,7 @@ watch(
     if (newPlatform !== 'gemini' && newPlatform !== 'anthropic' && accountCategory.value === 'service_account') {
       accountCategory.value = 'oauth-based'
     }
-    if (newPlatform !== 'anthropic' && accountCategory.value === 'bedrock') {
+    if (newPlatform !== 'anthropic' && (accountCategory.value === 'bedrock' || accountCategory.value === 'kiro')) {
       accountCategory.value = 'oauth-based'
     }
     // Reset Bedrock fields when switching platforms
@@ -5904,6 +5943,7 @@ const resetForm = () => {
   form.load_factor = null
   form.priority = 1
   form.rate_multiplier = 1
+  kiroCreditPrice.value = defaultKiroCreditPrice
   form.group_ids = []
   form.expires_at = null
   accountCategory.value = 'oauth-based'
@@ -6240,6 +6280,8 @@ const handleVertexServiceAccountDrop = async (event: DragEvent) => {
   if (!file) return
   applyVertexServiceAccountJson(await file.text())
 }
+
+const saveKiro = (credentials: Record<string, unknown>) => createAccountAndFinish('anthropic', 'kiro', credentials)
 
 const handleSubmit = async () => {
   // For OAuth-based type, handle OAuth flow (goes to step 2)
@@ -6606,6 +6648,13 @@ const createAccountAndFinish = async (
   }
   // Inject quota limits for apikey/bedrock/service_account accounts
   let finalExtra = withUpstreamRequestIdHeader(extra)
+  if (type === 'kiro') {
+    if (kiroCreditPrice.value === '' || !Number.isFinite(kiroCreditPrice.value) || kiroCreditPrice.value < 0) {
+      appStore.showError(t('admin.accounts.kiroCreditPriceInvalid'))
+      return
+    }
+    finalExtra = { ...finalExtra, kiro_credit_price: kiroCreditPrice.value }
+  }
   if (supportsAccountQuota(type)) {
     const quotaExtra: Record<string, unknown> = { ...(finalExtra || {}) }
     if (editQuotaLimit.value != null && editQuotaLimit.value > 0) {
@@ -6669,7 +6718,7 @@ const createAccountAndFinish = async (
     concurrency: form.concurrency,
     load_factor: form.load_factor ?? undefined,
     priority: form.priority,
-    rate_multiplier: form.rate_multiplier,
+    rate_multiplier: type === 'kiro' ? undefined : form.rate_multiplier,
     group_ids: form.group_ids,
     expires_at: form.expires_at,
     // 上游倍率探测对全部 API-key 平台开放（antigravity upstream 走本 helper）；
