@@ -142,6 +142,12 @@ func (s *GatewayService) DiagnoseModelAvailabilityForPlatform(
 				continue
 			}
 			diag.HasAccountsInPool = true
+			// Selection already tried to load the catalog. A cold or stale
+			// catalog cannot establish that a Kiro model is unsupported.
+			// Keep the transient fallback uncached and avoid a second fetch.
+			if accounts[i].IsKiro() && !kiroCatalogCurrent(&accounts[i]) {
+				return ModelAvailabilityDiagnosis{HasAccountsInPool: true, HasModelSupport: true}, false
+			}
 			supported := false
 			if poolActive {
 				supported = s.gatewaySchedulingModelSupported(ctx, &accounts[i], requestedModel)

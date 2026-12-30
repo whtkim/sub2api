@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -66,6 +67,11 @@ func cachedKiroCatalog(a *Account) *kiroModelCatalog {
 	return entry
 }
 
+func kiroCatalogCurrent(a *Account) bool {
+	entry := cachedKiroCatalog(a)
+	return entry != nil && time.Now().Before(entry.refreshAt)
+}
+
 func newKiroCatalog(ids []string) *kiroModelCatalog {
 	mapping := make(map[string]string, len(ids))
 	for _, id := range ids {
@@ -95,7 +101,12 @@ func loadKiroCatalog(ctx context.Context, repo AccountRepository, a *Account, fo
 	if !force && previous != nil && time.Now().Before(previous.refreshAt) {
 		return previous, nil
 	}
-	result, err, _ := kiroCatalogFlight.Do(key, func() (any, error) {
+	result, err, _ := kiroCatalogFlight.Do(key, func() (result any, err error) {
+		defer func() {
+			if err != nil && ctx.Err() == nil {
+				slog.WarnContext(ctx, "Kiro model catalog unavailable", "account_id", a.ID, "error", err)
+			}
+		}()
 		full := a
 		if kiroCatalogIdentity(a) == "" || (a.ProxyID != nil && a.Proxy == nil) {
 			if repo == nil {
@@ -163,10 +174,20 @@ func (s *GatewayService) kiroGroupModelIDs(ctx context.Context, accounts []Accou
 	return results
 }
 
-// FilterKiroModelListing keeps wildcard results canonical while accepting explicitly allowed aliases.
+// Prefer upstream IDs for broad wildcards. A narrower rule such as
+// claude-opus-5-* can admit only the hyphenated alias of claude-opus-5.6.
 func FilterKiroModelListing(ids []string, allow GroupModelAllowlist) []string {
+	if !allow.Enabled {
+		return ids
+	}
 	source := append([]string{}, ids...)
 	catalog := newKiroCatalog(ids)
+	for _, id := range ids {
+		if !strings.HasPrefix(id, "claude-") || !strings.Contains(id, ".") || allow.Allows(id) {
+			continue
+		}
+		source = append(source, strings.ReplaceAll(id, ".", "-"))
+	}
 	for _, id := range allow.Models {
 		if target, ok := catalog.mapping[id]; ok && target != id {
 			source = append(source, id)

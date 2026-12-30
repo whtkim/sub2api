@@ -91,6 +91,46 @@ func newLoadAwareRestrictionFixture(t *testing.T, restrict bool, sessionBindings
 	}
 }
 
+func TestKiroRequestedPricingWithDottedUpstream(t *testing.T) {
+	const requested, upstream = "claude-opus-5-6", "claude-opus-5.6"
+	f := newLoadAwareRestrictionFixture(t, true, nil, nil)
+	allow := GroupModelAllowlist{Enabled: true, Models: []string{"claude-opus-5-*", "claude-sonnet-5-*"}}
+	f.ctx.Value(ctxkey.Group).(*Group).ModelAllowlist = allow
+	ch := Channel{
+		ID: 1, Status: StatusActive, GroupIDs: []int64{f.groupID},
+		RestrictModels: true, BillingModelSource: BillingModelSourceRequested,
+		ModelPricing: []ChannelModelPricing{{Platform: PlatformAnthropic, Models: []string{requested, "claude-opus-5-5"}}},
+		ModelMapping: map[string]map[string]string{PlatformAnthropic: {requested: upstream, "claude-opus-5-5": "claude-opus-5.5"}},
+	}
+	f.svc.channelService = newTestChannelService(makeStandardRepo(ch, map[int64]string{f.groupID: PlatformAnthropic}))
+	a := Account{ID: 73075, Platform: PlatformAnthropic, Type: AccountTypeKiro, Status: StatusActive, Schedulable: true, Concurrency: 10}
+	f.svc.accountRepo = &mockAccountRepoForPlatform{accounts: []Account{a}, accountsByID: map[int64]*Account{a.ID: &a}}
+	key := kiroCatalogKey(&a)
+	defer kiroCatalogs.Delete(key)
+	ids := []string{"claude-opus-5.5", "claude-sonnet-5.6"}
+	kiroCatalogs.SetDefault(key, newKiroCatalog(ids))
+	require.Equal(t, []string{"claude-opus-5-5", "claude-sonnet-5-6"}, FilterKiroModelListing(ids, allow))
+
+	mapping, _ := f.svc.ResolveChannelMappingAndRestrict(f.ctx, &f.groupID, requested)
+	require.Equal(t, upstream, mapping.MappedModel)
+	_, err := f.svc.SelectAccountWithLoadAwareness(f.ctx, &f.groupID, "", requested, nil, "", 0)
+	require.ErrorIs(t, err, ErrNoAvailableAccounts)
+	result, err := f.svc.SelectAccountWithLoadAwareness(f.ctx, &f.groupID, "", "claude-opus-5-5", nil, "", 0)
+	require.NoError(t, err)
+	require.Equal(t, "claude-opus-5.5", result.Account.GetMappedModel("claude-opus-5-5"))
+	require.Positive(t, f.concurrencyCache.loadBatchCalls)
+	_, err = f.svc.SelectAccountWithLoadAwareness(f.ctx, &f.groupID, "", "claude-sonnet-5-6", nil, "", 0)
+	require.ErrorContains(t, err, "channel pricing restriction")
+
+	// The same channel can route Opus 5.6 once the account actually offers it.
+	kiroCatalogs.SetDefault(key, newKiroCatalog(append(ids, upstream)))
+	result, err = f.svc.SelectAccountWithLoadAwareness(f.ctx, &f.groupID, "", requested, nil, "", 0)
+	require.NoError(t, err)
+	require.Equal(t, a.ID, result.Account.ID)
+	require.Equal(t, upstream, result.Account.GetMappedModel(requested))
+	require.True(t, result.Account.IsModelSupported(mapping.MappedModel))
+}
+
 func TestSelectAccountWithLoadAwareness_UpstreamRestrictionSkipsDisallowedAccount(t *testing.T) {
 	t.Parallel()
 
