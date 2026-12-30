@@ -215,6 +215,21 @@ func AccountRateMultiplier(v float64) predicate.UsageLog {
 	return predicate.UsageLog(sql.FieldEQ(FieldAccountRateMultiplier, v))
 }
 
+// AccountStatsCost applies equality check predicate on the "account_stats_cost" field. It's identical to AccountStatsCostEQ.
+func AccountStatsCost(v float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldEQ(FieldAccountStatsCost, v))
+}
+
+// KiroCredits applies equality check predicate on the "kiro_credits" field. It's identical to KiroCreditsEQ.
+func KiroCredits(v float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldEQ(FieldKiroCredits, v))
+}
+
+// KiroCreditPrice applies equality check predicate on the "kiro_credit_price" field. It's identical to KiroCreditPriceEQ.
+func KiroCreditPrice(v float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldEQ(FieldKiroCreditPrice, v))
+}
+
 // BillingType applies equality check predicate on the "billing_type" field. It's identical to BillingTypeEQ.
 func BillingType(v int8) predicate.UsageLog {
 	return predicate.UsageLog(sql.FieldEQ(FieldBillingType, v))
@@ -1723,6 +1738,156 @@ func AccountRateMultiplierIsNil() predicate.UsageLog {
 // AccountRateMultiplierNotNil applies the NotNil predicate on the "account_rate_multiplier" field.
 func AccountRateMultiplierNotNil() predicate.UsageLog {
 	return predicate.UsageLog(sql.FieldNotNull(FieldAccountRateMultiplier))
+}
+
+// AccountStatsCostEQ applies the EQ predicate on the "account_stats_cost" field.
+func AccountStatsCostEQ(v float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldEQ(FieldAccountStatsCost, v))
+}
+
+// AccountStatsCostNEQ applies the NEQ predicate on the "account_stats_cost" field.
+func AccountStatsCostNEQ(v float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldNEQ(FieldAccountStatsCost, v))
+}
+
+// AccountStatsCostIn applies the In predicate on the "account_stats_cost" field.
+func AccountStatsCostIn(vs ...float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldIn(FieldAccountStatsCost, vs...))
+}
+
+// AccountStatsCostNotIn applies the NotIn predicate on the "account_stats_cost" field.
+func AccountStatsCostNotIn(vs ...float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldNotIn(FieldAccountStatsCost, vs...))
+}
+
+// AccountStatsCostGT applies the GT predicate on the "account_stats_cost" field.
+func AccountStatsCostGT(v float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldGT(FieldAccountStatsCost, v))
+}
+
+// AccountStatsCostGTE applies the GTE predicate on the "account_stats_cost" field.
+func AccountStatsCostGTE(v float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldGTE(FieldAccountStatsCost, v))
+}
+
+// AccountStatsCostLT applies the LT predicate on the "account_stats_cost" field.
+func AccountStatsCostLT(v float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldLT(FieldAccountStatsCost, v))
+}
+
+// AccountStatsCostLTE applies the LTE predicate on the "account_stats_cost" field.
+func AccountStatsCostLTE(v float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldLTE(FieldAccountStatsCost, v))
+}
+
+// AccountStatsCostIsNil applies the IsNil predicate on the "account_stats_cost" field.
+func AccountStatsCostIsNil() predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldIsNull(FieldAccountStatsCost))
+}
+
+// AccountStatsCostNotNil applies the NotNil predicate on the "account_stats_cost" field.
+func AccountStatsCostNotNil() predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldNotNull(FieldAccountStatsCost))
+}
+
+// KiroCreditsEQ applies the EQ predicate on the "kiro_credits" field.
+func KiroCreditsEQ(v float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldEQ(FieldKiroCredits, v))
+}
+
+// KiroCreditsNEQ applies the NEQ predicate on the "kiro_credits" field.
+func KiroCreditsNEQ(v float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldNEQ(FieldKiroCredits, v))
+}
+
+// KiroCreditsIn applies the In predicate on the "kiro_credits" field.
+func KiroCreditsIn(vs ...float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldIn(FieldKiroCredits, vs...))
+}
+
+// KiroCreditsNotIn applies the NotIn predicate on the "kiro_credits" field.
+func KiroCreditsNotIn(vs ...float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldNotIn(FieldKiroCredits, vs...))
+}
+
+// KiroCreditsGT applies the GT predicate on the "kiro_credits" field.
+func KiroCreditsGT(v float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldGT(FieldKiroCredits, v))
+}
+
+// KiroCreditsGTE applies the GTE predicate on the "kiro_credits" field.
+func KiroCreditsGTE(v float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldGTE(FieldKiroCredits, v))
+}
+
+// KiroCreditsLT applies the LT predicate on the "kiro_credits" field.
+func KiroCreditsLT(v float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldLT(FieldKiroCredits, v))
+}
+
+// KiroCreditsLTE applies the LTE predicate on the "kiro_credits" field.
+func KiroCreditsLTE(v float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldLTE(FieldKiroCredits, v))
+}
+
+// KiroCreditsIsNil applies the IsNil predicate on the "kiro_credits" field.
+func KiroCreditsIsNil() predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldIsNull(FieldKiroCredits))
+}
+
+// KiroCreditsNotNil applies the NotNil predicate on the "kiro_credits" field.
+func KiroCreditsNotNil() predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldNotNull(FieldKiroCredits))
+}
+
+// KiroCreditPriceEQ applies the EQ predicate on the "kiro_credit_price" field.
+func KiroCreditPriceEQ(v float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldEQ(FieldKiroCreditPrice, v))
+}
+
+// KiroCreditPriceNEQ applies the NEQ predicate on the "kiro_credit_price" field.
+func KiroCreditPriceNEQ(v float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldNEQ(FieldKiroCreditPrice, v))
+}
+
+// KiroCreditPriceIn applies the In predicate on the "kiro_credit_price" field.
+func KiroCreditPriceIn(vs ...float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldIn(FieldKiroCreditPrice, vs...))
+}
+
+// KiroCreditPriceNotIn applies the NotIn predicate on the "kiro_credit_price" field.
+func KiroCreditPriceNotIn(vs ...float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldNotIn(FieldKiroCreditPrice, vs...))
+}
+
+// KiroCreditPriceGT applies the GT predicate on the "kiro_credit_price" field.
+func KiroCreditPriceGT(v float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldGT(FieldKiroCreditPrice, v))
+}
+
+// KiroCreditPriceGTE applies the GTE predicate on the "kiro_credit_price" field.
+func KiroCreditPriceGTE(v float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldGTE(FieldKiroCreditPrice, v))
+}
+
+// KiroCreditPriceLT applies the LT predicate on the "kiro_credit_price" field.
+func KiroCreditPriceLT(v float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldLT(FieldKiroCreditPrice, v))
+}
+
+// KiroCreditPriceLTE applies the LTE predicate on the "kiro_credit_price" field.
+func KiroCreditPriceLTE(v float64) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldLTE(FieldKiroCreditPrice, v))
+}
+
+// KiroCreditPriceIsNil applies the IsNil predicate on the "kiro_credit_price" field.
+func KiroCreditPriceIsNil() predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldIsNull(FieldKiroCreditPrice))
+}
+
+// KiroCreditPriceNotNil applies the NotNil predicate on the "kiro_credit_price" field.
+func KiroCreditPriceNotNil() predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldNotNull(FieldKiroCreditPrice))
 }
 
 // BillingTypeEQ applies the EQ predicate on the "billing_type" field.

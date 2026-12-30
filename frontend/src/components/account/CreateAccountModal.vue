@@ -3444,7 +3444,7 @@
         </div>
         <div v-if="form.type === 'kiro'">
           <label class="input-label">{{ t('admin.accounts.kiroCreditPrice') }}</label>
-          <input v-model.number="kiroCreditPrice" type="number" min="0" step="any" required class="input" data-testid="kiro-credit-price" />
+          <input v-model.number="kiroCreditPrice" type="number" min="0" step="any" required class="input" data-testid="kiro-credit-price" @input="kiroPriceEdited = true" />
         </div>
         <div v-else>
           <label class="input-label">{{ t('admin.accounts.billingRateMultiplier') }}</label>
@@ -4340,6 +4340,7 @@
 
 <script setup lang="ts">
 import { defaultKiroCreditPrice } from '@/utils/kiroBilling'
+import { getKiroDefaults } from '@/api/admin/kiro'
 import { ref, reactive, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
@@ -5333,6 +5334,8 @@ const tempUnschedPresets = computed(() => [
 ])
 
 const kiroCreditPrice = ref<number | ''>(defaultKiroCreditPrice)
+const kiroPriceEdited = ref(false)
+const kiroPriceLoaded = ref(false)
 const form = reactive({
   name: '',
   notes: '',
@@ -5347,6 +5350,25 @@ const form = reactive({
   group_ids: [] as number[],
   expires_at: null as number | null
 })
+
+watch(
+  () => props.show && form.type === 'kiro',
+  async (active, _, onCleanup) => {
+    if (!active || kiroPriceEdited.value) return
+    kiroPriceLoaded.value = false
+    let cancelled = false
+    onCleanup(() => { cancelled = true })
+    try {
+      const { credit_price } = await getKiroDefaults()
+      if (!cancelled && !kiroPriceEdited.value && Number.isFinite(credit_price) && credit_price >= 0) {
+        kiroCreditPrice.value = credit_price
+        kiroPriceLoaded.value = true
+      }
+    } catch {
+      // Older servers use the built-in price.
+    }
+  }
+)
 
 // Helper to check if current type needs OAuth flow
 const isOAuthFlow = computed(() => {
@@ -5944,6 +5966,8 @@ const resetForm = () => {
   form.priority = 1
   form.rate_multiplier = 1
   kiroCreditPrice.value = defaultKiroCreditPrice
+  kiroPriceEdited.value = false
+  kiroPriceLoaded.value = false
   form.group_ids = []
   form.expires_at = null
   accountCategory.value = 'oauth-based'
@@ -6653,7 +6677,10 @@ const createAccountAndFinish = async (
       appStore.showError(t('admin.accounts.kiroCreditPriceInvalid'))
       return
     }
-    finalExtra = { ...finalExtra, kiro_credit_price: kiroCreditPrice.value }
+    // Let the server apply its own default if the settings request has not succeeded.
+    if (kiroPriceEdited.value || kiroPriceLoaded.value) {
+      finalExtra = { ...finalExtra, kiro_credit_price: kiroCreditPrice.value }
+    }
   }
   if (supportsAccountQuota(type)) {
     const quotaExtra: Record<string, unknown> = { ...(finalExtra || {}) }

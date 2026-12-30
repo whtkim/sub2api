@@ -46,6 +46,11 @@ func supplementUnmappedOpenAIModels(accounts []Account, models []string) []strin
 	return models
 }
 
+// Normalize applies the same validation to startup and administrator input.
+func (a GroupModelAllowlist) Normalize() (GroupModelAllowlist, error) {
+	return normalizeGroupModelAllowlist(a)
+}
+
 // normalizeGroupModelAllowlist 归一化管理端提交的分组模型白名单：
 // 条目 TrimSpace、按小写去重保序；`*` 可出现在任意位置；
 // enabled=true 且列表为空视为配置错误，返回 400 而不是运行时静默放行/拒绝。

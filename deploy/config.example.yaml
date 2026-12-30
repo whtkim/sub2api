@@ -1011,15 +1011,19 @@ jwt:
 # TOTP 双因素认证配置
 # =============================================================================
 totp:
-  # IMPORTANT: Set a fixed encryption key for TOTP secrets.
-  # 重要：设置固定的 TOTP 加密密钥。
-  # If left empty, a random key will be generated on each startup, causing all
-  # existing TOTP configurations to become invalid (users won't be able to
-  # login with 2FA).
-  # 如果留空，每次启动将生成随机密钥，导致现有的 TOTP 配置失效（用户无法使用
-  # 双因素认证登录）。
-  # Generate with / 生成命令: openssl rand -hex 32
+  # Xray、TOTP 等共用的固定密钥。新部署可用 openssl rand -hex 32 生成。
+  # 单实例留空时在 DATA_DIR 下创建 .totp-encryption.key，请另外备份。
+  # 升级、备份恢复、多个副本必须使用同一密钥。
   encryption_key: ""
+
+kiro:
+  # 可选，填入分组名后首次创建 Anthropic 分组，已有配置不覆盖。
+  bootstrap_group: ""
+  # 例如 ["claude-*", "auto"]。留空时使用账号上游目录，不限制模型。
+  bootstrap_models: []
+  # 仅在新账号未自定义时生效。默认单价为 0.04 美元/积分。
+  # default_credit_price: 0.04
+  default_model_mapping: {}
 
 # =============================================================================
 # LinuxDo Connect OAuth Login (SSO)

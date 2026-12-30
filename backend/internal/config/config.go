@@ -4,6 +4,7 @@ package config
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"math"
@@ -102,6 +103,7 @@ type Config struct {
 	Concurrency             ConcurrencyConfig             `mapstructure:"concurrency"`
 	TokenRefresh            TokenRefreshConfig            `mapstructure:"token_refresh"`
 	SimpleMode              SimpleModeConfig              `mapstructure:"simple_mode" yaml:"simple_mode"`
+	Kiro                    KiroConfig                    `mapstructure:"kiro" yaml:"kiro"`
 	RunMode                 string                        `mapstructure:"run_mode" yaml:"run_mode"`
 	Timezone                string                        `mapstructure:"timezone"` // e.g. "Asia/Shanghai", "UTC"
 	Gemini                  GeminiConfig                  `mapstructure:"gemini"`
@@ -1791,14 +1793,19 @@ type JWTConfig struct {
 	RefreshWindowMinutes int `mapstructure:"refresh_window_minutes"`
 }
 
-// TotpConfig TOTP 双因素认证配置
+// TotpConfig holds the shared AES-256 key used for encrypted secrets.
 type TotpConfig struct {
-	// EncryptionKey 用于加密 TOTP 密钥的 AES-256 密钥（32 字节 hex 编码）
-	// 如果为空，将自动生成一个随机密钥（仅适用于开发环境）
 	EncryptionKey string `mapstructure:"encryption_key"`
-	// EncryptionKeyConfigured 标记加密密钥是否为手动配置（非自动生成）
-	// 只有手动配置了密钥才允许在管理后台启用 TOTP 功能
+	// True for an explicit key or a persistent key loaded at startup.
 	EncryptionKeyConfigured bool `mapstructure:"-"`
+}
+
+// KiroConfig supplies optional group and new account defaults.
+type KiroConfig struct {
+	BootstrapGroup      string            `mapstructure:"bootstrap_group" yaml:"bootstrap_group"`
+	BootstrapModels     []string          `mapstructure:"bootstrap_models" yaml:"bootstrap_models"`
+	DefaultCreditPrice  *float64          `mapstructure:"default_credit_price" yaml:"default_credit_price"`
+	DefaultModelMapping map[string]string `mapstructure:"default_model_mapping" yaml:"default_model_mapping"`
 }
 
 type TurnstileConfig struct {
@@ -1967,6 +1974,20 @@ func load(allowMissingJWTSecret bool) (*Config, error) {
 	// 默认值
 	setDefaults()
 
+	if raw := strings.TrimSpace(os.Getenv("KIRO_BOOTSTRAP_MODELS")); raw != "" {
+		viper.Set("kiro.bootstrap_models", strings.Split(raw, ","))
+	}
+	if raw := strings.TrimSpace(os.Getenv("KIRO_DEFAULT_MODEL_MAPPING")); raw != "" {
+		var mapping map[string]string
+		if err := json.Unmarshal([]byte(raw), &mapping); err != nil || mapping == nil {
+			return nil, fmt.Errorf("KIRO_DEFAULT_MODEL_MAPPING must be a JSON object of model aliases to model IDs")
+		}
+		viper.Set("kiro.default_model_mapping", mapping)
+	}
+	if err := viper.BindEnv("kiro.default_credit_price"); err != nil {
+		return nil, fmt.Errorf("bind KIRO_DEFAULT_CREDIT_PRICE: %w", err)
+	}
+
 	if err := viper.ReadInConfig(); err != nil {
 		if _, ok := err.(viper.ConfigFileNotFoundError); !ok {
 			return nil, fmt.Errorf("read config error: %w", err)
@@ -2098,19 +2119,8 @@ func load(allowMissingJWTSecret bool) (*Config, error) {
 		cfg.Gateway.UserMessageQueue.Mode = ""
 	}
 
-	// Auto-generate TOTP encryption key if not set (32 bytes = 64 hex chars for AES-256)
 	cfg.Totp.EncryptionKey = strings.TrimSpace(cfg.Totp.EncryptionKey)
-	if cfg.Totp.EncryptionKey == "" {
-		key, err := generateJWTSecret(32) // Reuse the same random generation function
-		if err != nil {
-			return nil, fmt.Errorf("generate totp encryption key error: %w", err)
-		}
-		cfg.Totp.EncryptionKey = key
-		cfg.Totp.EncryptionKeyConfigured = false
-		slog.Warn("TOTP encryption key auto-generated. Consider setting a fixed key for production.")
-	} else {
-		cfg.Totp.EncryptionKeyConfigured = true
-	}
+	cfg.Totp.EncryptionKeyConfigured = cfg.Totp.EncryptionKey != ""
 
 	originalJWTSecret := cfg.JWT.Secret
 	if allowMissingJWTSecret && originalJWTSecret == "" {
@@ -2460,6 +2470,8 @@ func setDefaults() {
 
 	// TOTP
 	viper.SetDefault("totp.encryption_key", "")
+	viper.SetDefault("kiro.bootstrap_group", "")
+	viper.SetDefault("kiro.bootstrap_models", []string{})
 
 	// Default
 	// Admin credentials are created via the setup flow (web wizard / CLI / AUTO_SETUP).
@@ -2854,6 +2866,14 @@ func setEnvReachableDefaults() {
 }
 
 func (c *Config) Validate() error {
+	if price := c.Kiro.DefaultCreditPrice; price != nil && (*price < 0 || math.IsNaN(*price) || math.IsInf(*price, 0)) {
+		return fmt.Errorf("kiro.default_credit_price must be finite and non-negative")
+	}
+	for alias, target := range c.Kiro.DefaultModelMapping {
+		if strings.TrimSpace(alias) == "" || strings.TrimSpace(target) == "" {
+			return fmt.Errorf("kiro.default_model_mapping must have nonempty aliases and targets")
+		}
+	}
 	if c.Gateway.MinOutputTokens < 16 {
 		return fmt.Errorf("gateway.min_output_tokens must be at least 16")
 	}

@@ -920,6 +920,7 @@ func channelMonitorModeV2Guard(settingService *service.SettingService) gin.Handl
 func registerKiroOAuthRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 	kiro := admin.Group("/kiro")
 	{
+		kiro.GET("/defaults", h.Admin.Account.GetKiroDefaults)
 		kiro.POST("/oauth/device", h.Admin.KiroOAuth.StartDeviceAuth)
 		kiro.POST("/oauth/social", h.Admin.KiroOAuth.StartSocialAuth)
 		kiro.POST("/oauth/social/complete", h.Admin.KiroOAuth.CompleteSocialAuth)

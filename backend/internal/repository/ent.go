@@ -150,6 +150,10 @@ func InitEnt(cfg *config.Config) (*ent.Client, *sql.DB, error) {
 		_ = client.Close()
 		return nil, nil, err
 	}
+	if err := ensureEncryptionKey(migrationCtx, client, drv.DB(), cfg); err != nil {
+		_ = client.Close()
+		return nil, nil, fmt.Errorf("initialize encryption key: %w", err)
+	}
 
 	// 在密钥补齐后执行完整配置校验，避免空 jwt.secret 导致服务运行时失败。
 	if err := cfg.Validate(); err != nil {
@@ -162,6 +166,10 @@ func InitEnt(cfg *config.Config) (*ent.Client, *sql.DB, error) {
 	if err := ensureSimpleModeStartup(seedCtx, client, cfg); err != nil {
 		_ = client.Close()
 		return nil, nil, err
+	}
+	if err := ensureKiroGroup(seedCtx, client, cfg.Kiro); err != nil {
+		_ = client.Close()
+		return nil, nil, fmt.Errorf("initialize Kiro group: %w", err)
 	}
 
 	return client, drv.DB(), nil

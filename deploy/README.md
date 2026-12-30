@@ -255,7 +255,11 @@ docker compose down -v
 |----------|----------|---------|-------------|
 | `POSTGRES_PASSWORD` | **Yes** | - | PostgreSQL password |
 | `JWT_SECRET` | **Recommended** | *(auto-generated)* | JWT secret (fixed for persistent sessions) |
-| `TOTP_ENCRYPTION_KEY` | **Recommended** | *(auto-generated)* | TOTP encryption key (fixed for persistent 2FA) |
+| `TOTP_ENCRYPTION_KEY` | **Recommended** | Persistent local key | Shared 64-hex key for Xray, TOTP and other secrets |
+| `KIRO_BOOTSTRAP_GROUP` | Optional | Empty | Seed a missing Anthropic group with this name |
+| `KIRO_BOOTSTRAP_MODELS` | Optional | Empty | Comma-separated initial model allowlist for that group |
+| `KIRO_DEFAULT_CREDIT_PRICE` | Optional | 0.04 | USD per credit for new Kiro accounts, including zero |
+| `KIRO_DEFAULT_MODEL_MAPPING` | Optional | Empty | JSON alias map for new Kiro accounts, e.g. `{"alias":"upstream-id"}` |
 | `SERVER_PORT` | No | `8080` | Server port |
 | `ADMIN_EMAIL` | No | *(auto-generated)* | Admin email (login username) |
 | `ADMIN_PASSWORD` | No | *(auto-generated)* | Admin password (8-72 bytes) |
@@ -269,6 +273,60 @@ docker compose down -v
 See `.env.example` for all available options.
 
 > **Note:** The `docker-deploy.sh` script automatically generates `JWT_SECRET`, `TOTP_ENCRYPTION_KEY`, and `POSTGRES_PASSWORD` for you.
+
+### Encryption key and database recovery
+
+Preserve the original key on every upgrade. An explicit `TOTP_ENCRYPTION_KEY`
+or `totp.encryption_key` takes priority. For a new single-instance deployment
+with neither configured, the server creates a private `.totp-encryption.key`
+file under `DATA_DIR` (otherwise `/app/data` if present, or the working
+directory). Mount persistent storage there. For multiple replicas or a
+read-only filesystem, supply the same fixed key to every instance before
+first startup. A new installation can use `openssl rand -hex 32`.
+
+1. Back up the configured key or generated key file separately from PostgreSQL.
+   Database dumps contain the verifier, not the decryption key.
+2. Restore PostgreSQL and the matching secret before starting any replica.
+   For a file, restore it under the original name, owned by the service user
+   with mode `0600`. A replacement key cannot decrypt existing data.
+3. Start one replica. Verify readiness and the existing Xray nodes before
+   starting the remaining replicas. A missing or mismatched key stops startup.
+   On the first upgrade from a version without a verifier, the server checks
+   existing Xray and TOTP samples before registering the key.
+
+### Optional Kiro group
+
+Set `KIRO_BOOTSTRAP_GROUP=kiro` to create an Anthropic group if absent.
+Optionally set `KIRO_BOOTSTRAP_MODELS=claude-*,auto` to restrict that group
+at creation. With no allowlist, model discovery follows each account's
+upstream catalog. Existing groups retain their settings. Remove the bootstrap
+variables after provisioning if the group should stay deleted when removed.
+Bind Kiro accounts explicitly. Credentials, custom model mappings and credit
+prices remain account-specific. Explicit account values take precedence. Changes
+to these defaults leave existing accounts and usage records unchanged.
+
+### Isolated startup regression
+
+Run from the repository root with Node.js, Go and Docker installed.
+Use a local candidate image and optionally local pre-256 and pre-verifier
+images. The test uses an internal Docker network, temporary volumes and
+synthetic data. It requires local `postgres:18-alpine` and `redis:8-alpine`
+images by default. Override these with `TEST_POSTGRES_IMAGE` and
+`TEST_REDIS_IMAGE` as needed.
+
+```sh
+docker build -t sub2api-bootstrap-check:local .
+node deploy/test-bootstrap.mjs sub2api-bootstrap-check:local whtkim/sub2api:0.2.28.1 whtkim/sub2api:0.2.28.2
+```
+
+For direct PostgreSQL verification without Docker, run from `backend/` against
+a disposable local cluster on port 5432 with `postgres` database creation
+privileges and matching `pg_dump` and `psql` on PATH. The test creates and
+removes its own databases.
+
+```sh
+BOOTSTRAP_TEST_PG_SOCKET=/path/to/private/socket go test -tags=bootstraptest -count=1 -run TestBootstrapPostgresLifecycle ./internal/repository
+```
 
 ### Easy Migration (Local Directory Version)
 

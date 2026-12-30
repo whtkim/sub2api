@@ -665,6 +665,87 @@ func (_u *UsageLogUpdate) ClearAccountRateMultiplier() *UsageLogUpdate {
 	return _u
 }
 
+// SetAccountStatsCost sets the "account_stats_cost" field.
+func (_u *UsageLogUpdate) SetAccountStatsCost(v float64) *UsageLogUpdate {
+	_u.mutation.ResetAccountStatsCost()
+	_u.mutation.SetAccountStatsCost(v)
+	return _u
+}
+
+// SetNillableAccountStatsCost sets the "account_stats_cost" field if the given value is not nil.
+func (_u *UsageLogUpdate) SetNillableAccountStatsCost(v *float64) *UsageLogUpdate {
+	if v != nil {
+		_u.SetAccountStatsCost(*v)
+	}
+	return _u
+}
+
+// AddAccountStatsCost adds value to the "account_stats_cost" field.
+func (_u *UsageLogUpdate) AddAccountStatsCost(v float64) *UsageLogUpdate {
+	_u.mutation.AddAccountStatsCost(v)
+	return _u
+}
+
+// ClearAccountStatsCost clears the value of the "account_stats_cost" field.
+func (_u *UsageLogUpdate) ClearAccountStatsCost() *UsageLogUpdate {
+	_u.mutation.ClearAccountStatsCost()
+	return _u
+}
+
+// SetKiroCredits sets the "kiro_credits" field.
+func (_u *UsageLogUpdate) SetKiroCredits(v float64) *UsageLogUpdate {
+	_u.mutation.ResetKiroCredits()
+	_u.mutation.SetKiroCredits(v)
+	return _u
+}
+
+// SetNillableKiroCredits sets the "kiro_credits" field if the given value is not nil.
+func (_u *UsageLogUpdate) SetNillableKiroCredits(v *float64) *UsageLogUpdate {
+	if v != nil {
+		_u.SetKiroCredits(*v)
+	}
+	return _u
+}
+
+// AddKiroCredits adds value to the "kiro_credits" field.
+func (_u *UsageLogUpdate) AddKiroCredits(v float64) *UsageLogUpdate {
+	_u.mutation.AddKiroCredits(v)
+	return _u
+}
+
+// ClearKiroCredits clears the value of the "kiro_credits" field.
+func (_u *UsageLogUpdate) ClearKiroCredits() *UsageLogUpdate {
+	_u.mutation.ClearKiroCredits()
+	return _u
+}
+
+// SetKiroCreditPrice sets the "kiro_credit_price" field.
+func (_u *UsageLogUpdate) SetKiroCreditPrice(v float64) *UsageLogUpdate {
+	_u.mutation.ResetKiroCreditPrice()
+	_u.mutation.SetKiroCreditPrice(v)
+	return _u
+}
+
+// SetNillableKiroCreditPrice sets the "kiro_credit_price" field if the given value is not nil.
+func (_u *UsageLogUpdate) SetNillableKiroCreditPrice(v *float64) *UsageLogUpdate {
+	if v != nil {
+		_u.SetKiroCreditPrice(*v)
+	}
+	return _u
+}
+
+// AddKiroCreditPrice adds value to the "kiro_credit_price" field.
+func (_u *UsageLogUpdate) AddKiroCreditPrice(v float64) *UsageLogUpdate {
+	_u.mutation.AddKiroCreditPrice(v)
+	return _u
+}
+
+// ClearKiroCreditPrice clears the value of the "kiro_credit_price" field.
+func (_u *UsageLogUpdate) ClearKiroCreditPrice() *UsageLogUpdate {
+	_u.mutation.ClearKiroCreditPrice()
+	return _u
+}
+
 // SetBillingType sets the "billing_type" field.
 func (_u *UsageLogUpdate) SetBillingType(v int8) *UsageLogUpdate {
 	_u.mutation.ResetBillingType()
@@ -1335,6 +1416,33 @@ func (_u *UsageLogUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.AccountRateMultiplierCleared() {
 		_spec.ClearField(usagelog.FieldAccountRateMultiplier, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.AccountStatsCost(); ok {
+		_spec.SetField(usagelog.FieldAccountStatsCost, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedAccountStatsCost(); ok {
+		_spec.AddField(usagelog.FieldAccountStatsCost, field.TypeFloat64, value)
+	}
+	if _u.mutation.AccountStatsCostCleared() {
+		_spec.ClearField(usagelog.FieldAccountStatsCost, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.KiroCredits(); ok {
+		_spec.SetField(usagelog.FieldKiroCredits, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedKiroCredits(); ok {
+		_spec.AddField(usagelog.FieldKiroCredits, field.TypeFloat64, value)
+	}
+	if _u.mutation.KiroCreditsCleared() {
+		_spec.ClearField(usagelog.FieldKiroCredits, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.KiroCreditPrice(); ok {
+		_spec.SetField(usagelog.FieldKiroCreditPrice, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedKiroCreditPrice(); ok {
+		_spec.AddField(usagelog.FieldKiroCreditPrice, field.TypeFloat64, value)
+	}
+	if _u.mutation.KiroCreditPriceCleared() {
+		_spec.ClearField(usagelog.FieldKiroCreditPrice, field.TypeFloat64)
 	}
 	if value, ok := _u.mutation.BillingType(); ok {
 		_spec.SetField(usagelog.FieldBillingType, field.TypeInt8, value)
@@ -2233,6 +2341,87 @@ func (_u *UsageLogUpdateOne) ClearAccountRateMultiplier() *UsageLogUpdateOne {
 	return _u
 }
 
+// SetAccountStatsCost sets the "account_stats_cost" field.
+func (_u *UsageLogUpdateOne) SetAccountStatsCost(v float64) *UsageLogUpdateOne {
+	_u.mutation.ResetAccountStatsCost()
+	_u.mutation.SetAccountStatsCost(v)
+	return _u
+}
+
+// SetNillableAccountStatsCost sets the "account_stats_cost" field if the given value is not nil.
+func (_u *UsageLogUpdateOne) SetNillableAccountStatsCost(v *float64) *UsageLogUpdateOne {
+	if v != nil {
+		_u.SetAccountStatsCost(*v)
+	}
+	return _u
+}
+
+// AddAccountStatsCost adds value to the "account_stats_cost" field.
+func (_u *UsageLogUpdateOne) AddAccountStatsCost(v float64) *UsageLogUpdateOne {
+	_u.mutation.AddAccountStatsCost(v)
+	return _u
+}
+
+// ClearAccountStatsCost clears the value of the "account_stats_cost" field.
+func (_u *UsageLogUpdateOne) ClearAccountStatsCost() *UsageLogUpdateOne {
+	_u.mutation.ClearAccountStatsCost()
+	return _u
+}
+
+// SetKiroCredits sets the "kiro_credits" field.
+func (_u *UsageLogUpdateOne) SetKiroCredits(v float64) *UsageLogUpdateOne {
+	_u.mutation.ResetKiroCredits()
+	_u.mutation.SetKiroCredits(v)
+	return _u
+}
+
+// SetNillableKiroCredits sets the "kiro_credits" field if the given value is not nil.
+func (_u *UsageLogUpdateOne) SetNillableKiroCredits(v *float64) *UsageLogUpdateOne {
+	if v != nil {
+		_u.SetKiroCredits(*v)
+	}
+	return _u
+}
+
+// AddKiroCredits adds value to the "kiro_credits" field.
+func (_u *UsageLogUpdateOne) AddKiroCredits(v float64) *UsageLogUpdateOne {
+	_u.mutation.AddKiroCredits(v)
+	return _u
+}
+
+// ClearKiroCredits clears the value of the "kiro_credits" field.
+func (_u *UsageLogUpdateOne) ClearKiroCredits() *UsageLogUpdateOne {
+	_u.mutation.ClearKiroCredits()
+	return _u
+}
+
+// SetKiroCreditPrice sets the "kiro_credit_price" field.
+func (_u *UsageLogUpdateOne) SetKiroCreditPrice(v float64) *UsageLogUpdateOne {
+	_u.mutation.ResetKiroCreditPrice()
+	_u.mutation.SetKiroCreditPrice(v)
+	return _u
+}
+
+// SetNillableKiroCreditPrice sets the "kiro_credit_price" field if the given value is not nil.
+func (_u *UsageLogUpdateOne) SetNillableKiroCreditPrice(v *float64) *UsageLogUpdateOne {
+	if v != nil {
+		_u.SetKiroCreditPrice(*v)
+	}
+	return _u
+}
+
+// AddKiroCreditPrice adds value to the "kiro_credit_price" field.
+func (_u *UsageLogUpdateOne) AddKiroCreditPrice(v float64) *UsageLogUpdateOne {
+	_u.mutation.AddKiroCreditPrice(v)
+	return _u
+}
+
+// ClearKiroCreditPrice clears the value of the "kiro_credit_price" field.
+func (_u *UsageLogUpdateOne) ClearKiroCreditPrice() *UsageLogUpdateOne {
+	_u.mutation.ClearKiroCreditPrice()
+	return _u
+}
+
 // SetBillingType sets the "billing_type" field.
 func (_u *UsageLogUpdateOne) SetBillingType(v int8) *UsageLogUpdateOne {
 	_u.mutation.ResetBillingType()
@@ -2933,6 +3122,33 @@ func (_u *UsageLogUpdateOne) sqlSave(ctx context.Context) (_node *UsageLog, err 
 	}
 	if _u.mutation.AccountRateMultiplierCleared() {
 		_spec.ClearField(usagelog.FieldAccountRateMultiplier, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.AccountStatsCost(); ok {
+		_spec.SetField(usagelog.FieldAccountStatsCost, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedAccountStatsCost(); ok {
+		_spec.AddField(usagelog.FieldAccountStatsCost, field.TypeFloat64, value)
+	}
+	if _u.mutation.AccountStatsCostCleared() {
+		_spec.ClearField(usagelog.FieldAccountStatsCost, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.KiroCredits(); ok {
+		_spec.SetField(usagelog.FieldKiroCredits, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedKiroCredits(); ok {
+		_spec.AddField(usagelog.FieldKiroCredits, field.TypeFloat64, value)
+	}
+	if _u.mutation.KiroCreditsCleared() {
+		_spec.ClearField(usagelog.FieldKiroCredits, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.KiroCreditPrice(); ok {
+		_spec.SetField(usagelog.FieldKiroCreditPrice, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedKiroCreditPrice(); ok {
+		_spec.AddField(usagelog.FieldKiroCreditPrice, field.TypeFloat64, value)
+	}
+	if _u.mutation.KiroCreditPriceCleared() {
+		_spec.ClearField(usagelog.FieldKiroCreditPrice, field.TypeFloat64)
 	}
 	if value, ok := _u.mutation.BillingType(); ok {
 		_spec.SetField(usagelog.FieldBillingType, field.TypeInt8, value)

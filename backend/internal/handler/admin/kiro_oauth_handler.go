@@ -11,6 +11,10 @@ type KiroOAuthHandler struct {
 	kiroOAuthService *service.KiroOAuthService
 }
 
+func (h *AccountHandler) GetKiroDefaults(c *gin.Context) {
+	response.Success(c, gin.H{"credit_price": service.KiroNewAccountPrice(h.cfg)})
+}
+
 func NewKiroOAuthHandler(kiroOAuthService *service.KiroOAuthService) *KiroOAuthHandler {
 	return &KiroOAuthHandler{kiroOAuthService: kiroOAuthService}
 }

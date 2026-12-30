@@ -78,6 +78,12 @@ const (
 	FieldLongContextBillingApplied = "long_context_billing_applied"
 	// FieldAccountRateMultiplier holds the string denoting the account_rate_multiplier field in the database.
 	FieldAccountRateMultiplier = "account_rate_multiplier"
+	// FieldAccountStatsCost holds the string denoting the account_stats_cost field in the database.
+	FieldAccountStatsCost = "account_stats_cost"
+	// FieldKiroCredits holds the string denoting the kiro_credits field in the database.
+	FieldKiroCredits = "kiro_credits"
+	// FieldKiroCreditPrice holds the string denoting the kiro_credit_price field in the database.
+	FieldKiroCreditPrice = "kiro_credit_price"
 	// FieldBillingType holds the string denoting the billing_type field in the database.
 	FieldBillingType = "billing_type"
 	// FieldStream holds the string denoting the stream field in the database.
@@ -196,6 +202,9 @@ var Columns = []string{
 	FieldRateMultiplier,
 	FieldLongContextBillingApplied,
 	FieldAccountRateMultiplier,
+	FieldAccountStatsCost,
+	FieldKiroCredits,
+	FieldKiroCreditPrice,
 	FieldBillingType,
 	FieldStream,
 	FieldDurationMs,
@@ -468,6 +477,21 @@ func ByLongContextBillingApplied(opts ...sql.OrderTermOption) OrderOption {
 // ByAccountRateMultiplier orders the results by the account_rate_multiplier field.
 func ByAccountRateMultiplier(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAccountRateMultiplier, opts...).ToFunc()
+}
+
+// ByAccountStatsCost orders the results by the account_stats_cost field.
+func ByAccountStatsCost(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAccountStatsCost, opts...).ToFunc()
+}
+
+// ByKiroCredits orders the results by the kiro_credits field.
+func ByKiroCredits(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldKiroCredits, opts...).ToFunc()
+}
+
+// ByKiroCreditPrice orders the results by the kiro_credit_price field.
+func ByKiroCreditPrice(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldKiroCreditPrice, opts...).ToFunc()
 }
 
 // ByBillingType orders the results by the billing_type field.

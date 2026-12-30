@@ -54,6 +54,8 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/userattributevalue"
 	"github.com/Wei-Shaw/sub2api/ent/userplatformquota"
 	"github.com/Wei-Shaw/sub2api/ent/usersubscription"
+	"github.com/Wei-Shaw/sub2api/ent/xraynode"
+	"github.com/Wei-Shaw/sub2api/ent/xraysubscription"
 
 	stdsql "database/sql"
 )
@@ -141,6 +143,10 @@ type Client struct {
 	UserPlatformQuota *UserPlatformQuotaClient
 	// UserSubscription is the client for interacting with the UserSubscription builders.
 	UserSubscription *UserSubscriptionClient
+	// XrayNode is the client for interacting with the XrayNode builders.
+	XrayNode *XrayNodeClient
+	// XraySubscription is the client for interacting with the XraySubscription builders.
+	XraySubscription *XraySubscriptionClient
 }
 
 // NewClient creates a new client configured with the given options.
@@ -191,6 +197,8 @@ func (c *Client) init() {
 	c.UserAttributeValue = NewUserAttributeValueClient(c.config)
 	c.UserPlatformQuota = NewUserPlatformQuotaClient(c.config)
 	c.UserSubscription = NewUserSubscriptionClient(c.config)
+	c.XrayNode = NewXrayNodeClient(c.config)
+	c.XraySubscription = NewXraySubscriptionClient(c.config)
 }
 
 type (
@@ -322,6 +330,8 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		UserAttributeValue:            NewUserAttributeValueClient(cfg),
 		UserPlatformQuota:             NewUserPlatformQuotaClient(cfg),
 		UserSubscription:              NewUserSubscriptionClient(cfg),
+		XrayNode:                      NewXrayNodeClient(cfg),
+		XraySubscription:              NewXraySubscriptionClient(cfg),
 	}, nil
 }
 
@@ -380,6 +390,8 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		UserAttributeValue:            NewUserAttributeValueClient(cfg),
 		UserPlatformQuota:             NewUserPlatformQuotaClient(cfg),
 		UserSubscription:              NewUserSubscriptionClient(cfg),
+		XrayNode:                      NewXrayNodeClient(cfg),
+		XraySubscription:              NewXraySubscriptionClient(cfg),
 	}, nil
 }
 
@@ -419,7 +431,7 @@ func (c *Client) Use(hooks ...Hook) {
 		c.Proxy, c.RedeemCode, c.SecuritySecret, c.Setting, c.SubscriptionPlan,
 		c.TLSFingerprintProfile, c.UsageCleanupTask, c.UsageLog, c.User,
 		c.UserAllowedGroup, c.UserAttributeDefinition, c.UserAttributeValue,
-		c.UserPlatformQuota, c.UserSubscription,
+		c.UserPlatformQuota, c.UserSubscription, c.XrayNode, c.XraySubscription,
 	} {
 		n.Use(hooks...)
 	}
@@ -439,7 +451,7 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.Proxy, c.RedeemCode, c.SecuritySecret, c.Setting, c.SubscriptionPlan,
 		c.TLSFingerprintProfile, c.UsageCleanupTask, c.UsageLog, c.User,
 		c.UserAllowedGroup, c.UserAttributeDefinition, c.UserAttributeValue,
-		c.UserPlatformQuota, c.UserSubscription,
+		c.UserPlatformQuota, c.UserSubscription, c.XrayNode, c.XraySubscription,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -526,6 +538,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.UserPlatformQuota.mutate(ctx, m)
 	case *UserSubscriptionMutation:
 		return c.UserSubscription.mutate(ctx, m)
+	case *XrayNodeMutation:
+		return c.XrayNode.mutate(ctx, m)
+	case *XraySubscriptionMutation:
+		return c.XraySubscription.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("ent: unknown mutation type %T", m)
 	}
@@ -6838,6 +6854,304 @@ func (c *UserSubscriptionClient) mutate(ctx context.Context, m *UserSubscription
 	}
 }
 
+// XrayNodeClient is a client for the XrayNode schema.
+type XrayNodeClient struct {
+	config
+}
+
+// NewXrayNodeClient returns a client for the XrayNode from the given config.
+func NewXrayNodeClient(c config) *XrayNodeClient {
+	return &XrayNodeClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `xraynode.Hooks(f(g(h())))`.
+func (c *XrayNodeClient) Use(hooks ...Hook) {
+	c.hooks.XrayNode = append(c.hooks.XrayNode, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `xraynode.Intercept(f(g(h())))`.
+func (c *XrayNodeClient) Intercept(interceptors ...Interceptor) {
+	c.inters.XrayNode = append(c.inters.XrayNode, interceptors...)
+}
+
+// Create returns a builder for creating a XrayNode entity.
+func (c *XrayNodeClient) Create() *XrayNodeCreate {
+	mutation := newXrayNodeMutation(c.config, OpCreate)
+	return &XrayNodeCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of XrayNode entities.
+func (c *XrayNodeClient) CreateBulk(builders ...*XrayNodeCreate) *XrayNodeCreateBulk {
+	return &XrayNodeCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *XrayNodeClient) MapCreateBulk(slice any, setFunc func(*XrayNodeCreate, int)) *XrayNodeCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &XrayNodeCreateBulk{err: fmt.Errorf("calling to XrayNodeClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*XrayNodeCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &XrayNodeCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for XrayNode.
+func (c *XrayNodeClient) Update() *XrayNodeUpdate {
+	mutation := newXrayNodeMutation(c.config, OpUpdate)
+	return &XrayNodeUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *XrayNodeClient) UpdateOne(_m *XrayNode) *XrayNodeUpdateOne {
+	mutation := newXrayNodeMutation(c.config, OpUpdateOne, withXrayNode(_m))
+	return &XrayNodeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *XrayNodeClient) UpdateOneID(id int64) *XrayNodeUpdateOne {
+	mutation := newXrayNodeMutation(c.config, OpUpdateOne, withXrayNodeID(id))
+	return &XrayNodeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for XrayNode.
+func (c *XrayNodeClient) Delete() *XrayNodeDelete {
+	mutation := newXrayNodeMutation(c.config, OpDelete)
+	return &XrayNodeDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *XrayNodeClient) DeleteOne(_m *XrayNode) *XrayNodeDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *XrayNodeClient) DeleteOneID(id int64) *XrayNodeDeleteOne {
+	builder := c.Delete().Where(xraynode.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &XrayNodeDeleteOne{builder}
+}
+
+// Query returns a query builder for XrayNode.
+func (c *XrayNodeClient) Query() *XrayNodeQuery {
+	return &XrayNodeQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeXrayNode},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a XrayNode entity by its id.
+func (c *XrayNodeClient) Get(ctx context.Context, id int64) (*XrayNode, error) {
+	return c.Query().Where(xraynode.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *XrayNodeClient) GetX(ctx context.Context, id int64) *XrayNode {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QuerySubscription queries the subscription edge of a XrayNode.
+func (c *XrayNodeClient) QuerySubscription(_m *XrayNode) *XraySubscriptionQuery {
+	query := (&XraySubscriptionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(xraynode.Table, xraynode.FieldID, id),
+			sqlgraph.To(xraysubscription.Table, xraysubscription.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, xraynode.SubscriptionTable, xraynode.SubscriptionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *XrayNodeClient) Hooks() []Hook {
+	return c.hooks.XrayNode
+}
+
+// Interceptors returns the client interceptors.
+func (c *XrayNodeClient) Interceptors() []Interceptor {
+	return c.inters.XrayNode
+}
+
+func (c *XrayNodeClient) mutate(ctx context.Context, m *XrayNodeMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&XrayNodeCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&XrayNodeUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&XrayNodeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&XrayNodeDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown XrayNode mutation op: %q", m.Op())
+	}
+}
+
+// XraySubscriptionClient is a client for the XraySubscription schema.
+type XraySubscriptionClient struct {
+	config
+}
+
+// NewXraySubscriptionClient returns a client for the XraySubscription from the given config.
+func NewXraySubscriptionClient(c config) *XraySubscriptionClient {
+	return &XraySubscriptionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `xraysubscription.Hooks(f(g(h())))`.
+func (c *XraySubscriptionClient) Use(hooks ...Hook) {
+	c.hooks.XraySubscription = append(c.hooks.XraySubscription, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `xraysubscription.Intercept(f(g(h())))`.
+func (c *XraySubscriptionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.XraySubscription = append(c.inters.XraySubscription, interceptors...)
+}
+
+// Create returns a builder for creating a XraySubscription entity.
+func (c *XraySubscriptionClient) Create() *XraySubscriptionCreate {
+	mutation := newXraySubscriptionMutation(c.config, OpCreate)
+	return &XraySubscriptionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of XraySubscription entities.
+func (c *XraySubscriptionClient) CreateBulk(builders ...*XraySubscriptionCreate) *XraySubscriptionCreateBulk {
+	return &XraySubscriptionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *XraySubscriptionClient) MapCreateBulk(slice any, setFunc func(*XraySubscriptionCreate, int)) *XraySubscriptionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &XraySubscriptionCreateBulk{err: fmt.Errorf("calling to XraySubscriptionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*XraySubscriptionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &XraySubscriptionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for XraySubscription.
+func (c *XraySubscriptionClient) Update() *XraySubscriptionUpdate {
+	mutation := newXraySubscriptionMutation(c.config, OpUpdate)
+	return &XraySubscriptionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *XraySubscriptionClient) UpdateOne(_m *XraySubscription) *XraySubscriptionUpdateOne {
+	mutation := newXraySubscriptionMutation(c.config, OpUpdateOne, withXraySubscription(_m))
+	return &XraySubscriptionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *XraySubscriptionClient) UpdateOneID(id int64) *XraySubscriptionUpdateOne {
+	mutation := newXraySubscriptionMutation(c.config, OpUpdateOne, withXraySubscriptionID(id))
+	return &XraySubscriptionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for XraySubscription.
+func (c *XraySubscriptionClient) Delete() *XraySubscriptionDelete {
+	mutation := newXraySubscriptionMutation(c.config, OpDelete)
+	return &XraySubscriptionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *XraySubscriptionClient) DeleteOne(_m *XraySubscription) *XraySubscriptionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *XraySubscriptionClient) DeleteOneID(id int64) *XraySubscriptionDeleteOne {
+	builder := c.Delete().Where(xraysubscription.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &XraySubscriptionDeleteOne{builder}
+}
+
+// Query returns a query builder for XraySubscription.
+func (c *XraySubscriptionClient) Query() *XraySubscriptionQuery {
+	return &XraySubscriptionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeXraySubscription},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a XraySubscription entity by its id.
+func (c *XraySubscriptionClient) Get(ctx context.Context, id int64) (*XraySubscription, error) {
+	return c.Query().Where(xraysubscription.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *XraySubscriptionClient) GetX(ctx context.Context, id int64) *XraySubscription {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryNodes queries the nodes edge of a XraySubscription.
+func (c *XraySubscriptionClient) QueryNodes(_m *XraySubscription) *XrayNodeQuery {
+	query := (&XrayNodeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(xraysubscription.Table, xraysubscription.FieldID, id),
+			sqlgraph.To(xraynode.Table, xraynode.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, xraysubscription.NodesTable, xraysubscription.NodesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *XraySubscriptionClient) Hooks() []Hook {
+	return c.hooks.XraySubscription
+}
+
+// Interceptors returns the client interceptors.
+func (c *XraySubscriptionClient) Interceptors() []Interceptor {
+	return c.inters.XraySubscription
+}
+
+func (c *XraySubscriptionClient) mutate(ctx context.Context, m *XraySubscriptionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&XraySubscriptionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&XraySubscriptionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&XraySubscriptionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&XraySubscriptionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown XraySubscription mutation op: %q", m.Op())
+	}
+}
+
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
@@ -6850,7 +7164,7 @@ type (
 		PromoCodeUsage, Proxy, RedeemCode, SecuritySecret, Setting, SubscriptionPlan,
 		TLSFingerprintProfile, UsageCleanupTask, UsageLog, User, UserAllowedGroup,
 		UserAttributeDefinition, UserAttributeValue, UserPlatformQuota,
-		UserSubscription []ent.Hook
+		UserSubscription, XrayNode, XraySubscription []ent.Hook
 	}
 	inters struct {
 		APIKey, Account, AccountGroup, Announcement, AnnouncementRead, AuthIdentity,
@@ -6862,7 +7176,7 @@ type (
 		PromoCodeUsage, Proxy, RedeemCode, SecuritySecret, Setting, SubscriptionPlan,
 		TLSFingerprintProfile, UsageCleanupTask, UsageLog, User, UserAllowedGroup,
 		UserAttributeDefinition, UserAttributeValue, UserPlatformQuota,
-		UserSubscription []ent.Interceptor
+		UserSubscription, XrayNode, XraySubscription []ent.Interceptor
 	}
 )
 

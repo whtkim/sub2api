@@ -67,6 +67,9 @@ vi.mock('@/api/admin', () => ({
   },
 }))
 
+const getKiroDefaults = vi.hoisted(() => vi.fn().mockResolvedValue({ credit_price: 0.025 }))
+vi.mock('@/api/admin/kiro', () => ({ getKiroDefaults }))
+
 vi.mock('@/api/admin/accounts', () => ({
   getAntigravityDefaultModelMapping: vi.fn().mockResolvedValue([]),
 }))
@@ -232,11 +235,41 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
     expect(wrapper.text()).not.toContain('Kiro')
     await selectButtonByText(wrapper, 'Anthropic')
     await selectButtonByText(wrapper, 'Kiro')
+    await flushPromises()
+    expect(wrapper.get<HTMLInputElement>('[data-testid="kiro-credit-price"]').element.value).toBe('0.025')
     await wrapper.get('form#create-account-form input[type="text"]').setValue('Kiro test')
     await wrapper.get('form#create-account-form').trigger('submit.prevent')
     await wrapper.get('[data-test="kiro-save"]').trigger('click')
     await flushPromises()
-    expect(createAccountMock).toHaveBeenCalledWith(expect.objectContaining({ platform: 'anthropic', type: 'kiro' }))
+    expect(createAccountMock).toHaveBeenCalledWith(expect.objectContaining({
+      platform: 'anthropic', type: 'kiro', extra: expect.objectContaining({ kiro_credit_price: 0.025 })
+    }))
+    wrapper.unmount()
+  })
+
+  it('defers to the server price when Kiro defaults are unavailable', async () => {
+    getKiroDefaults.mockRejectedValueOnce(new Error('unavailable'))
+    const wrapper = mountModal()
+    await selectButtonByText(wrapper, 'Kiro')
+    await wrapper.get('form#create-account-form input[type="text"]').setValue('Fallback')
+    await wrapper.get('form#create-account-form').trigger('submit.prevent')
+    await wrapper.get('[data-test="kiro-save"]').trigger('click')
+    await flushPromises()
+    expect(createAccountMock).toHaveBeenCalledOnce()
+    expect(createAccountMock.mock.calls[0][0].extra?.kiro_credit_price).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('preserves an explicit zero when Kiro defaults arrive late', async () => {
+    let resolve!: (value: { credit_price: number }) => void
+    getKiroDefaults.mockReturnValueOnce(new Promise(done => { resolve = done }))
+    const wrapper = mountModal()
+    await selectButtonByText(wrapper, 'Kiro')
+    const price = wrapper.get<HTMLInputElement>('[data-testid="kiro-credit-price"]')
+    await price.setValue('0')
+    resolve({ credit_price: 0.035 })
+    await flushPromises()
+    expect(price.element.value).toBe('0')
     wrapper.unmount()
   })
 

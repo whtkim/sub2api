@@ -124,6 +124,16 @@ func (UsageLog) Fields() []ent.Field {
 			Optional().
 			Nillable().
 			SchemaType(map[string]string{dialect.Postgres: "decimal(10,4)"}),
+		field.Float("account_stats_cost").
+			Optional().Nillable().
+			SchemaType(map[string]string{dialect.Postgres: "numeric(20,10)"}),
+		// NULL means no upstream measurement. Zero is an explicit reading.
+		field.Float("kiro_credits").
+			Optional().Nillable().
+			SchemaType(map[string]string{dialect.Postgres: "double precision"}),
+		field.Float("kiro_credit_price").
+			Optional().Nillable().
+			SchemaType(map[string]string{dialect.Postgres: "double precision"}),
 
 		// 其他字段
 		field.Int8("billing_type").

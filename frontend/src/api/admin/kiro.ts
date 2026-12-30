@@ -1,6 +1,11 @@
 // Adapted from xiangking/sub2api-kiro (9541e0e9fb), LGPL-3.0-or-later.
 import { apiClient } from '../client'
 
+export async function getKiroDefaults(): Promise<{ credit_price: number }> {
+  const { data } = await apiClient.get<{ credit_price: number }>('/admin/kiro/defaults')
+  return data
+}
+
 export interface KiroDeviceAuthRequest {
   auth_type: 'builder-id' | 'identity-center'
   region?: string

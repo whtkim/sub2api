@@ -122,3 +122,9 @@ type UserPlatformQuota func(*sql.Selector)
 
 // UserSubscription is the predicate function for usersubscription builders.
 type UserSubscription func(*sql.Selector)
+
+// XrayNode is the predicate function for xraynode builders.
+type XrayNode func(*sql.Selector)
+
+// XraySubscription is the predicate function for xraysubscription builders.
+type XraySubscription func(*sql.Selector)

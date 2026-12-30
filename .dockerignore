@@ -58,6 +58,7 @@ coverage/
 
 # Local config
 config.yaml
+**/.totp-encryption.key*
 config.local.yaml
 
 # Logs

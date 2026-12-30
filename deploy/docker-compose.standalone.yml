@@ -32,6 +32,11 @@ services:
       # Auto Setup
       # =======================================================================
       - AUTO_SETUP=true
+      - TOTP_ENCRYPTION_KEY=${TOTP_ENCRYPTION_KEY:-}
+      - KIRO_BOOTSTRAP_GROUP=${KIRO_BOOTSTRAP_GROUP:-}
+      - KIRO_BOOTSTRAP_MODELS=${KIRO_BOOTSTRAP_MODELS:-}
+      - KIRO_DEFAULT_CREDIT_PRICE=${KIRO_DEFAULT_CREDIT_PRICE:-}
+      - KIRO_DEFAULT_MODEL_MAPPING=${KIRO_DEFAULT_MODEL_MAPPING:-}
 
       # =======================================================================
       # Server Configuration

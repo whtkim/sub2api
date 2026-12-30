@@ -23,6 +23,12 @@ import (
 
 func newSecuritySecretTestClient(t *testing.T) *dbent.Client {
 	t.Helper()
+	client, _ := newBootstrapTestDB(t)
+	return client
+}
+
+func newBootstrapTestDB(t *testing.T) (*dbent.Client, *sql.DB) {
+	t.Helper()
 	name := strings.ReplaceAll(t.Name(), "/", "_")
 	dsn := fmt.Sprintf("file:%s?mode=memory&cache=shared&_fk=1", name)
 
@@ -36,7 +42,7 @@ func newSecuritySecretTestClient(t *testing.T) *dbent.Client {
 	drv := entsql.OpenDB(dialect.SQLite, db)
 	client := enttest.NewClient(t, enttest.WithOptions(dbent.Driver(drv)))
 	t.Cleanup(func() { _ = client.Close() })
-	return client
+	return client, db
 }
 
 func TestEnsureBootstrapSecretsNilInputs(t *testing.T) {
