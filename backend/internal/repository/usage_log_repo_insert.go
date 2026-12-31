@@ -1295,6 +1295,10 @@ func prepareUsageLogInsert(log *service.UsageLog) usageLogInsertPrepared {
 	log.RequestID = requestID
 
 	rateMultiplier := log.RateMultiplier
+	if log.BillingMode != nil && *log.BillingMode == string(service.BillingModeUpstreamCost) {
+		// DECIMAL(10,4) is only a snapshot. The API recomputes the ratio from both amounts.
+		rateMultiplier = min(rateMultiplier, 999999.9999)
+	}
 	log.SyncRequestTypeAndLegacyFields()
 	requestType := int16(log.RequestType)
 

@@ -161,6 +161,25 @@ func TestUsageLogFromService_UsesRequestedModelAndKeepsUpstreamAdminOnly(t *test
 	require.Contains(t, string(adminJSON), `"upstream_model_mismatch":true`)
 }
 
+func TestUsageLogFromService_KiroComparisonOnly(t *testing.T) {
+	mode := string(service.BillingModeUpstreamCost)
+	credits, price, cost := 0.5, 0.02, 0.01
+	log := &service.UsageLog{
+		BillingMode: &mode, TotalCost: 0.07, ActualCost: 0.015, RateMultiplier: 0.2143,
+		KiroCredits: &credits, KiroCreditPrice: &price, AccountStatsCost: &cost,
+	}
+	user := UsageLogFromService(log)
+	require.InDelta(t, 0.015/0.07, user.RateMultiplier, 1e-12)
+	body, err := json.Marshal(user)
+	require.NoError(t, err)
+	for _, field := range []string{"kiro_credits", "kiro_credit_price", "kiro_cost_multiplier", "account_stats_cost", "account_rate_multiplier"} {
+		require.NotContains(t, string(body), field)
+	}
+	admin := UsageLogFromServiceAdmin(log)
+	require.Equal(t, user.RateMultiplier, admin.RateMultiplier)
+	require.Equal(t, cost, *admin.AccountStatsCost)
+}
+
 func TestUsageLogFromService_KeepsUserBillingAndIPWithoutAdminCostFields(t *testing.T) {
 	t.Parallel()
 

@@ -153,6 +153,7 @@ export default defineConfig(({ mode }) => {
     server: {
       host: '0.0.0.0',
       port: devPort,
+      strictPort: true,
       proxy: {
         '/api': {
           target: backendUrl,

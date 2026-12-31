@@ -2,12 +2,35 @@ export const BILLING_MODE_TOKEN = 'token'
 export const BILLING_MODE_PER_REQUEST = 'per_request'
 export const BILLING_MODE_IMAGE = 'image'
 export const BILLING_MODE_VIDEO = 'video'
+export const BILLING_MODE_UPSTREAM_COST = 'upstream_cost'
+export const BILLING_MODE_UNMETERED = 'upstream_unmetered'
+
+type ComparisonRow = { billing_mode?: string | null; total_cost: number; actual_cost: number; rate_multiplier: number }
+
+export function isUpstreamCost(row?: Pick<ComparisonRow, 'billing_mode'> | null): boolean {
+  return row?.billing_mode === BILLING_MODE_UPSTREAM_COST || row?.billing_mode === BILLING_MODE_UNMETERED
+}
+
+export function usageRate(row: ComparisonRow): number | null {
+  if (!isUpstreamCost(row)) return row.rate_multiplier
+  if (row.billing_mode === BILLING_MODE_UNMETERED || !(row.total_cost > 0)) return null
+  const rate = row.actual_cost / row.total_cost
+  return Number.isFinite(rate) ? rate : null
+}
+
+export function comparisonRate(row: ComparisonRow): string {
+  const rate = usageRate(row)
+  if (rate == null) return ''
+  return rate > 0 && rate < 0.01 ? '<0.01' : rate.toFixed(2)
+}
 
 export function getBillingModeLabel(mode: string | null | undefined, t: (key: string) => string): string {
   switch (mode) {
     case BILLING_MODE_PER_REQUEST: return t('admin.usage.billingModePerRequest')
     case BILLING_MODE_IMAGE: return t('admin.usage.billingModeImage')
     case BILLING_MODE_VIDEO: return t('admin.usage.billingModeVideo')
+    case BILLING_MODE_UPSTREAM_COST: return t('admin.usage.billingModeUpstreamCost')
+    case BILLING_MODE_UNMETERED: return t('admin.usage.billingModeUnmetered')
     default: return t('admin.usage.billingModeToken')
   }
 }

@@ -699,6 +699,11 @@ func usageLogFromServiceUser(l *service.UsageLog) UsageLog {
 	if requestedModel == "" {
 		requestedModel = l.Model
 	}
+	rate := l.RateMultiplier
+	if l.BillingMode != nil && *l.BillingMode == string(service.BillingModeUpstreamCost) && l.TotalCost > 0 {
+		// The monetary columns preserve more precision than rate_multiplier.
+		rate = l.ActualCost / l.TotalCost
+	}
 	return UsageLog{
 		ID:                        l.ID,
 		UserID:                    l.UserID,
@@ -725,7 +730,7 @@ func usageLogFromServiceUser(l *service.UsageLog) UsageLog {
 		CacheReadCost:             l.CacheReadCost,
 		TotalCost:                 l.TotalCost,
 		ActualCost:                l.ActualCost,
-		RateMultiplier:            l.RateMultiplier,
+		RateMultiplier:            rate,
 		LongContextBillingApplied: l.LongContextBillingApplied,
 		BillingType:               l.BillingType,
 		RequestType:               requestType.String(),

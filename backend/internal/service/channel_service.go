@@ -107,10 +107,11 @@ type channelCache struct {
 
 // ChannelMappingResult 渠道映射查找结果
 type ChannelMappingResult struct {
-	MappedModel        string // 映射后的模型名（无映射时等于原始模型名）
-	ChannelID          int64  // 渠道 ID（0 = 无渠道关联）
-	Mapped             bool   // 是否发生了映射
-	BillingModelSource string // 计费模型来源（"requested" / "upstream" / "channel_mapped" / "response_model"）
+	KiroCostMultiplier float64 `json:"-"`
+	MappedModel        string  // 映射后的模型名（无映射时等于原始模型名）
+	ChannelID          int64   // 渠道 ID（0 = 无渠道关联）
+	Mapped             bool    // 是否发生了映射
+	BillingModelSource string  // 计费模型来源（"requested" / "upstream" / "channel_mapped" / "response_model"）
 }
 
 // BuildModelMappingChain 根据映射结果和上游实际模型构建映射链描述。
@@ -137,6 +138,7 @@ func (r ChannelMappingResult) ToUsageFields(reqModel, upstreamModel string) Chan
 		channelMappedModel = r.MappedModel
 	}
 	return ChannelUsageFields{
+		KiroCostMultiplier: r.KiroCostMultiplier,
 		ChannelID:          r.ChannelID,
 		OriginalModel:      reqModel,
 		ChannelMappedModel: channelMappedModel,
@@ -632,6 +634,7 @@ func resolveMapping(lk *channelLookup, groupID int64, model string) ChannelMappi
 	// lk.channel 来自已装填的缓存，BillingModelSource 已在 populateChannelCache 阶段归一化，
 	// 这里无需重复兜底。
 	result := ChannelMappingResult{
+		KiroCostMultiplier: lk.channel.kiroCostMultiplier(),
 		MappedModel:        model,
 		ChannelID:          lk.channel.ID,
 		BillingModelSource: lk.channel.BillingModelSource,
@@ -873,6 +876,9 @@ func formatMaxTokens(max *int) string {
 
 // Create 创建渠道
 func (s *ChannelService) Create(ctx context.Context, input *CreateChannelInput) (*Channel, error) {
+	if err := validateKiroCostMultiplier(input.FeaturesConfig); err != nil {
+		return nil, err
+	}
 	exists, err := s.repo.ExistsByName(ctx, input.Name)
 	if err != nil {
 		return nil, fmt.Errorf("check channel exists: %w", err)
@@ -934,6 +940,9 @@ func (s *ChannelService) GetByID(ctx context.Context, id int64) (*Channel, error
 
 // Update 更新渠道
 func (s *ChannelService) Update(ctx context.Context, id int64, input *UpdateChannelInput) (*Channel, error) {
+	if err := validateKiroCostMultiplier(input.FeaturesConfig); err != nil {
+		return nil, err
+	}
 	channel, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, fmt.Errorf("get channel: %w", err)
@@ -1007,6 +1016,10 @@ func (s *ChannelService) applyUpdateInput(ctx context.Context, channel *Channel,
 		channel.BillingModelSource = input.BillingModelSource
 	}
 	if input.FeaturesConfig != nil {
+		// Clients predating cost billing omit the key. Only explicit null disables it.
+		if _, present := input.FeaturesConfig[kiroCostMultiplierKey]; !present && channel.kiroCostMultiplier() > 0 {
+			input.FeaturesConfig[kiroCostMultiplierKey] = channel.kiroCostMultiplier()
+		}
 		channel.FeaturesConfig = mergeWebSearchEmulationDimensions(channel.FeaturesConfig, input.FeaturesConfig)
 	}
 	if input.ApplyPricingToAccountStats != nil {

@@ -16,6 +16,9 @@ const (
 	BillingModePerRequest BillingMode = "per_request" // 按次计费（支持上下文窗口分层）
 	BillingModeImage      BillingMode = "image"       // 图片计费（当前按次，预留 token 计费）
 	BillingModeVideo      BillingMode = "video"       // 视频生成计费（按视频生成次数）
+	// Usage records only. These are not model pricing card types.
+	BillingModeUpstreamCost BillingMode = "upstream_cost"
+	BillingModeUnmetered    BillingMode = "upstream_unmetered"
 )
 
 // IsValid 检查 BillingMode 是否为合法值
@@ -30,7 +33,7 @@ func (m BillingMode) IsValid() bool {
 // IsValidUsageFilter 检查 BillingMode 是否可用于使用记录筛选。
 func (m BillingMode) IsValidUsageFilter() bool {
 	switch m {
-	case BillingModeToken, BillingModePerRequest, BillingModeImage, BillingModeVideo, "":
+	case BillingModeToken, BillingModePerRequest, BillingModeImage, BillingModeVideo, BillingModeUpstreamCost, BillingModeUnmetered, "":
 		return true
 	}
 	return false
@@ -457,11 +460,12 @@ func formatMaxTokensLabel(max *int) string {
 
 // ChannelUsageFields 渠道相关的使用记录字段（嵌入到各平台的 RecordUsageInput 中）
 type ChannelUsageFields struct {
-	ChannelID          int64  // 渠道 ID（0 = 无渠道）
-	OriginalModel      string // 用户原始请求模型（渠道映射前）
-	ChannelMappedModel string // 渠道映射后的模型名（无映射时等于 OriginalModel）
-	BillingModelSource string // 计费模型来源："requested" / "upstream" / "channel_mapped"
-	ModelMappingChain  string // 映射链描述，如 "a→b→c"
+	KiroCostMultiplier float64 // Captured at routing time. Zero keeps model pricing.
+	ChannelID          int64   // 渠道 ID（0 = 无渠道）
+	OriginalModel      string  // 用户原始请求模型（渠道映射前）
+	ChannelMappedModel string  // 渠道映射后的模型名（无映射时等于 OriginalModel）
+	BillingModelSource string  // 计费模型来源："requested" / "upstream" / "channel_mapped"
+	ModelMappingChain  string  // 映射链描述，如 "a→b→c"
 }
 
 // SupportedModel 渠道的一个支持模型条目（无通配符、可直接展示给用户）

@@ -243,6 +243,11 @@
             <div v-if="showAccountBilling && (row.account_rate_multiplier != null || isKiroUsage(row))" class="mt-0.5 text-[11px] text-orange-500 dark:text-orange-400">
               {{ accountBilled(row) == null ? t('admin.usage.kiroUnmetered') : 'A $' + accountBilled(row)?.toFixed(isKiroUsage(row) ? 8 : 6) }}
             </div>
+            <div v-if="isUpstreamCost(row)" class="mt-0.5 whitespace-nowrap text-[11px] text-sky-600 dark:text-sky-400" data-testid="official-comparison">
+              <template v-if="row.billing_mode === BILLING_MODE_UNMETERED">{{ t('admin.usage.billingModeUnmetered') }}</template>
+              <template v-else-if="usageRate(row) != null">{{ t('admin.usage.officialComparison', { rate: comparisonRate(row) }) }}</template>
+              <template v-else>{{ t('admin.usage.comparisonUnavailable') }}</template>
+            </div>
           </div>
         </template>
 
@@ -453,7 +458,10 @@
               <span class="font-medium text-pink-300">${{ tooltipData.image_output_cost.toFixed(8) }}</span>
             </div>
             <!-- Token billing: show unit prices per 1M tokens -->
-            <template v-if="tooltipData && !isImageUsage(tooltipData) && (!tooltipData.billing_mode || tooltipData.billing_mode === BILLING_MODE_TOKEN)">
+            <template v-if="tooltipData && isUpstreamCost(tooltipData)">
+              <div class="max-w-64 whitespace-normal text-xs text-gray-400">{{ t('admin.usage.officialEstimateHint') }}</div>
+            </template>
+            <template v-else-if="tooltipData && !isImageUsage(tooltipData) && (!tooltipData.billing_mode || tooltipData.billing_mode === BILLING_MODE_TOKEN)">
               <div v-if="tooltipData && textInputTokens(tooltipData) > 0" class="flex items-center justify-between gap-4">
                 <span class="text-gray-400">{{ t('usage.inputTokenPrice') }}</span>
                 <span class="font-medium text-sky-300">{{ formatTokenPricePerMillion(tooltipData.input_cost, textInputTokens(tooltipData)) }} {{ t('usage.perMillionTokens') }}</span>
@@ -523,14 +531,26 @@
             <span class="text-gray-400">{{ t('usage.serviceTier') }}</span>
             <span class="font-semibold text-cyan-300">{{ getUsageServiceTierLabel(tooltipData?.service_tier, t) }}</span>
           </div>
-          <div class="flex items-center justify-between gap-6">
-            <span class="text-gray-400">{{ t('usage.rate') }}</span>
-            <span class="font-semibold text-blue-400">{{ formatMultiplier(tooltipData?.rate_multiplier ?? 1) }}x</span>
-          </div>
-          <div class="flex items-center justify-between gap-6">
-            <span class="text-gray-400">{{ t('usage.original') }}</span>
-            <span class="font-medium text-white">${{ tooltipData?.total_cost?.toFixed(8) || '0.00000000' }}</span>
-          </div>
+          <template v-if="tooltipData && isUpstreamCost(tooltipData)">
+            <div class="flex items-center justify-between gap-6">
+              <span class="text-gray-400">{{ t('admin.usage.officialEstimate') }}</span>
+              <span class="font-medium text-white">{{ tooltipData.total_cost > 0 ? '$' + tooltipData.total_cost.toFixed(8) : '—' }}</span>
+            </div>
+            <div class="flex items-center justify-between gap-6">
+              <span class="text-gray-400">{{ t('admin.usage.officialRate') }}</span>
+              <span class="font-semibold text-blue-400">{{ usageRate(tooltipData) == null ? '—' : comparisonRate(tooltipData) + '×' }}</span>
+            </div>
+          </template>
+          <template v-else>
+            <div class="flex items-center justify-between gap-6">
+              <span class="text-gray-400">{{ t('usage.rate') }}</span>
+              <span class="font-semibold text-blue-400">{{ formatMultiplier(tooltipData?.rate_multiplier ?? 1) }}x</span>
+            </div>
+            <div class="flex items-center justify-between gap-6">
+              <span class="text-gray-400">{{ t('usage.original') }}</span>
+              <span class="font-medium text-white">${{ tooltipData?.total_cost?.toFixed(8) || '0.00000000' }}</span>
+            </div>
+          </template>
           <div class="flex items-center justify-between gap-6">
             <span class="text-gray-400">{{ t('usage.userBilled') }}</span>
             <span class="font-semibold text-green-400">${{ tooltipData?.actual_cost?.toFixed(8) || '0.00000000' }}</span>
@@ -585,6 +605,10 @@ import {
 } from '@/utils/latencyHealth'
 import {
   BILLING_MODE_TOKEN,
+  BILLING_MODE_UNMETERED,
+  isUpstreamCost,
+  usageRate,
+  comparisonRate,
   getBillingModeLabel,
   getBillingModeBadgeClass,
   isImageUsage,

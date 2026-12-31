@@ -80,6 +80,60 @@ func (s *openAIRecordUsageBestEffortLogRepoStub) Create(ctx context.Context, log
 	return false, s.createErr
 }
 
+func TestGatewayServiceRecordUsage_KiroChannelCost(t *testing.T) {
+	ctx := context.Background()
+	groupID := int64(10)
+	const model = "claude-opus-5-5"
+	channel := Channel{
+		ID: 7, Status: StatusActive, GroupIDs: []int64{groupID},
+		FeaturesConfig: map[string]any{kiroCostMultiplierKey: 1.5},
+		ModelMapping:   map[string]map[string]string{PlatformAnthropic: {model: "claude-opus-5.5"}},
+	}
+	channels := newTestChannelService(makeStandardRepo(channel, map[int64]string{groupID: PlatformAnthropic}))
+	mapping, restricted := channels.ResolveChannelMappingAndRestrict(ctx, &groupID, model)
+	require.False(t, restricted)
+	require.True(t, mapping.Mapped)
+	logs := &openAIRecordUsageLogRepoStub{inserted: true}
+	bills := &openAIRecordUsageBillingRepoStub{result: &UsageBillingApplyResult{Applied: true}}
+	svc := newGatewayRecordUsageServiceWithBillingRepoForTest(logs, bills, &openAIRecordUsageUserRepoStub{}, &openAIRecordUsageSubRepoStub{})
+	group := &Group{ID: groupID, Platform: PlatformAnthropic, RateMultiplier: 9,
+		PeakRateEnabled: true, PeakStart: "00:00", PeakEnd: "01:00", PeakRateMultiplier: 3}
+	input := &RecordUsageInput{
+		APIKey:             &APIKey{ID: 501, Group: group, GroupID: &groupID, Quota: 100},
+		User:               &User{ID: 601},
+		Account:            &Account{ID: 701, Type: AccountTypeKiro, Platform: PlatformAnthropic, Extra: map[string]any{KiroCreditPriceKey: 0.02}},
+		APIKeyService:      &openAIRecordUsageAPIKeyQuotaStub{},
+		ChannelUsageFields: mapping.ToUsageFields(model, mapping.MappedModel),
+		PricingAt:          time.Date(2026, time.January, 1, 0, 30, 0, 0, time.UTC),
+		ForceCacheBilling:  true,
+	}
+	for _, tc := range []struct {
+		id                     string
+		credits, charge, ratio float64
+	}{
+		{"first", 0.5, 0.015, 0.25},
+		{"repeat", 0.1, 0.003, 0.05},
+		{"free", 0, 0, 0},
+	} {
+		input.Result = &ForwardResult{
+			RequestID: tc.id, Model: mapping.MappedModel,
+			Usage: ClaudeUsage{InputTokens: 10000, OutputTokens: 1000, KiroCredits: &tc.credits},
+		}
+		require.NoError(t, svc.RecordUsage(ctx, input))
+		require.Equal(t, tc.id, bills.lastCmd.RequestID)
+		require.InDelta(t, tc.charge, bills.lastCmd.BalanceCost, 1e-12)
+		require.InDelta(t, tc.charge, bills.lastCmd.APIKeyQuotaCost, 1e-12)
+		log := logs.lastLog
+		require.Equal(t, string(BillingModeUpstreamCost), *log.BillingMode)
+		require.Equal(t, model, log.RequestedModel)
+		require.Equal(t, 10000, log.InputTokens)
+		require.InDelta(t, 0.06, log.TotalCost, 1e-12)
+		require.InDelta(t, tc.charge, log.ActualCost, 1e-12)
+		require.InDelta(t, tc.ratio, log.RateMultiplier, 1e-12)
+		require.InDelta(t, tc.credits*0.02, *log.AccountStatsCost, 1e-12)
+	}
+}
+
 func TestGatewayServiceRecordUsage_BillingUsesDetachedContext(t *testing.T) {
 	usageRepo := &openAIRecordUsageLogRepoStub{inserted: false, err: context.DeadlineExceeded}
 	userRepo := &openAIRecordUsageUserRepoStub{}

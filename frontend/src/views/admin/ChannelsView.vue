@@ -244,6 +244,22 @@
               </p>
             </div>
 
+            <div v-if="hasKiroPlatform">
+              <label class="flex cursor-pointer items-center gap-2">
+                <input v-model="form.kiroCostEnabled" type="checkbox" data-testid="kiro-cost-enabled"
+                  class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500" />
+                <span class="input-label mb-0">{{ t('admin.channels.form.kiroCostEnabled') }}</span>
+              </label>
+              <div v-if="form.kiroCostEnabled" class="ml-6 mt-2">
+                <label class="flex items-center gap-3">
+                  <span class="text-sm">{{ t('admin.channels.form.kiroCostMultiplier') }}</span>
+                  <input v-model.number="form.kiroCostMultiplier" type="number" min="0" step="any" required
+                    data-testid="kiro-cost-multiplier" class="input max-w-32" />
+                </label>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('admin.channels.form.kiroCostHint') }}</p>
+              </div>
+            </div>
+
             <!-- Platform Management -->
             <div class="space-y-3">
               <label class="input-label mb-0">{{ t('admin.channels.form.platformConfig') }}</label>
@@ -788,6 +804,8 @@ const form = reactive({
   status: 'active',
   restrict_models: false,
   expose_response_model: false,
+  kiroCostEnabled: false,
+  kiroCostMultiplier: 1 as number | '',
   billing_model_source: 'channel_mapped' as string,
   platforms: [] as PlatformSection[],
   apply_pricing_to_account_stats: false,
@@ -798,6 +816,7 @@ let abortController: AbortController | null = null
 // ── Platform config ──
 // 平台清单中的全部具体平台（展示顺序）。
 const platformOrder = computed<GroupPlatform[]>(() => listPlatformIds())
+const hasKiroPlatform = computed(() => form.platforms.some(p => p.enabled && ['anthropic', 'composite'].includes(p.platform)))
 // Composite pricing/mapping may target every concrete schedulable provider.
 const compositePlatforms = platformOrder
 
@@ -1153,6 +1172,12 @@ function formToAPI(): { group_ids: number[], model_pricing: ChannelModelPricing[
     ? { ...editingChannel.value.features_config }
     : {}
 
+  if (form.kiroCostEnabled && hasKiroPlatform.value) {
+    featuresConfig.kiro_cost_multiplier = form.kiroCostMultiplier
+  } else if (featuresConfig.kiro_cost_multiplier != null) {
+    featuresConfig.kiro_cost_multiplier = null
+  }
+
   for (const section of form.platforms) {
     if (!section.enabled) continue
     group_ids.push(...section.group_ids)
@@ -1393,6 +1418,8 @@ function resetForm() {
   form.status = 'active'
   form.restrict_models = false
   form.expose_response_model = false
+  form.kiroCostEnabled = false
+  form.kiroCostMultiplier = 1
   form.billing_model_source = 'channel_mapped'
   form.platforms = []
   form.apply_pricing_to_account_stats = false
@@ -1416,6 +1443,9 @@ async function openEditDialog(channel: Channel) {
   form.status = channel.status
   form.restrict_models = channel.restrict_models || false
   form.expose_response_model = channel.features_config?.expose_response_model === true
+  const multiplier = channel.features_config?.kiro_cost_multiplier
+  form.kiroCostEnabled = typeof multiplier === 'number' && multiplier > 0
+  form.kiroCostMultiplier = typeof multiplier === 'number' ? multiplier : 1
   form.billing_model_source = channel.billing_model_source || 'channel_mapped'
   form.apply_pricing_to_account_stats = channel.apply_pricing_to_account_stats || false
   // Must load groups first so apiToForm can map groupID → platform
@@ -1638,6 +1668,12 @@ async function handleSubmit() {
     }
   }
 
+  if (form.kiroCostEnabled && hasKiroPlatform.value &&
+      (!Number.isFinite(form.kiroCostMultiplier) || Number(form.kiroCostMultiplier) <= 0)) {
+    activeTab.value = 'basic'
+    appStore.showError(t('admin.channels.form.kiroCostInvalid'))
+    return
+  }
   const { group_ids, model_pricing, model_mapping, features_config } = formToAPI()
 
   submitting.value = true

@@ -86,7 +86,7 @@ function exposeCheckbox(wrapper: View) {
   return wrapper.get('[data-testid="channel-expose-response-model"]')
 }
 
-describe('ChannelsView expose response model', () => {
+describe('ChannelsView channel features', () => {
   let stored: Channel[]
 
   beforeEach(() => {
@@ -130,6 +130,33 @@ describe('ChannelsView expose response model', () => {
 
     await clickButton(wrapper, 'common.edit')
     expect((exposeCheckbox(wrapper).element as HTMLInputElement).checked).toBe(enabled)
+    wrapper.unmount()
+  })
+
+  it('validates, saves, reopens and disables independent Kiro pricing', async () => {
+    stored = [makeChannel({ expose_response_model: true })]
+    const wrapper = mountView()
+    await flushPromises()
+    const toggle = '[data-testid="kiro-cost-enabled"]'
+    const multiplier = '[data-testid="kiro-cost-multiplier"]'
+    await clickButton(wrapper, 'common.edit')
+    expect(wrapper.find(multiplier).exists()).toBe(false)
+    await wrapper.get(toggle).setValue(true)
+    await wrapper.get(multiplier).setValue('0')
+    await wrapper.get('#channel-form').trigger('submit')
+    await flushPromises()
+    expect(showError).toHaveBeenCalledWith('admin.channels.form.kiroCostInvalid')
+    expect(updateChannel).not.toHaveBeenCalled()
+    await wrapper.get(multiplier).setValue('1.5')
+    await wrapper.get('#channel-form').trigger('submit')
+    await flushPromises()
+    expect(stored[0].features_config).toMatchObject({ kiro_cost_multiplier: 1.5, expose_response_model: true })
+    await clickButton(wrapper, 'common.edit')
+    expect((wrapper.get(multiplier).element as HTMLInputElement).value).toBe('1.5')
+    await wrapper.get(toggle).setValue(false)
+    await wrapper.get('#channel-form').trigger('submit')
+    await flushPromises()
+    expect(stored[0].features_config).toMatchObject({ kiro_cost_multiplier: null, expose_response_model: true })
     wrapper.unmount()
   })
 

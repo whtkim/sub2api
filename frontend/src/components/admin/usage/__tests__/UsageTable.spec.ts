@@ -95,7 +95,9 @@ vi.mock('vue-i18n', async () => {
   return {
     ...actual,
     useI18n: () => ({
-      t: (key: string) => localizedMessages[locale][key] ?? messages[key] ?? key,
+      t: (key: string, args?: { rate: string }) => key === 'admin.usage.officialComparison'
+        ? (locale === 'zh' ? zh : en).usage.officialComparison.replace('{rate}', args?.rate ?? '')
+        : localizedMessages[locale][key] ?? messages[key] ?? key,
     }),
   }
 })
@@ -147,6 +149,53 @@ const baseImageRow = {
 }
 
 describe('admin UsageTable tooltip', () => {
+  it('shows the comparison below the admin account charge', () => {
+    locale = 'zh'
+    const row = { ...baseImageRow, billing_mode: 'upstream_cost', image_count: 0,
+      actual_cost: 0.063, total_cost: 0.1, kiro_credits: 0.5, kiro_credit_price: 0.02, account_stats_cost: 0.01 }
+    const wrapper = mount(UsageTable, {
+      props: { data: [row], loading: false, columns: [], showAccountBilling: true },
+      global: { stubs: { DataTable: DataTableStub, EmptyState: true, Icon: true, Teleport: true } },
+    })
+    try {
+      const comparison = wrapper.get('[data-testid="official-comparison"]')
+      expect(comparison.text()).toBe('倍率约为 0.63x')
+      expect(comparison.element.previousElementSibling?.textContent?.trim()).toBe('A $0.01000000')
+    } finally {
+      locale = 'en'
+      wrapper.unmount()
+    }
+  })
+
+  it('compares each user charge with the API estimate without showing Kiro account costs', async () => {
+    const row = { ...baseImageRow, billing_mode: 'upstream_cost', image_count: 0, rate_multiplier: 9,
+      actual_cost: 0.015, total_cost: 0.06, kiro_credits: 0.5, kiro_credit_price: 0.02, account_stats_cost: 0.01 }
+    const wrapper = mount(UsageTable, {
+      props: { data: [
+        row,
+        { ...row, request_id: 'repeat', actual_cost: 0.003 },
+        { ...row, request_id: 'no-price', total_cost: 0 },
+        { ...row, request_id: 'no-meter', billing_mode: 'upstream_unmetered', actual_cost: 0 },
+      ], loading: false, columns: [], showAccountBilling: false },
+      global: { stubs: { DataTable: DataTableStub, EmptyState: true, Icon: true, Teleport: true } },
+    })
+    try {
+      const labels = wrapper.findAll('[data-testid="official-comparison"]').map(el => el.text())
+      expect(labels).toEqual(['≈ 0.25× API price', '≈ 0.05× API price', 'admin.usage.comparisonUnavailable', 'admin.usage.billingModeUnmetered'])
+      await wrapper.get('[data-request-id="req-admin-image"]').findAll('.group.relative').at(-1)!.trigger('mouseenter')
+      await nextTick()
+      const tip = wrapper.get('.fixed').text()
+      expect(tip).toContain('0.25×')
+      expect(tip).toContain('$0.06000000')
+      expect(tip).toContain('$0.01500000')
+      expect(tip).not.toContain('9.00x')
+      expect(wrapper.text()).not.toContain('$0.01000000')
+      expect(tip).not.toContain('Kiro credit price')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('replaces the multiplier with Kiro credits and shows the saved upstream cost', async () => {
     const row = { ...baseImageRow, billing_mode: 'token', image_count: 0, account_rate_multiplier: 3,
       kiro_credit_price: 0.04, kiro_credits: 0.030486995356550577, account_stats_cost: 0.0012194798 }

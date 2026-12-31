@@ -11,6 +11,14 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestUsageLogUpstreamCostRateFitsNumericColumn(t *testing.T) {
+	mode := string(service.BillingModeUpstreamCost)
+	log := &service.UsageLog{BillingMode: &mode, ActualCost: 0.2, TotalCost: 1e-7, RateMultiplier: 2e6}
+	prepared := prepareUsageLogInsert(log)
+	require.Equal(t, 999999.9999, prepared.rateMultiplier)
+	require.Equal(t, 2e6, log.RateMultiplier)
+}
+
 func TestSafeDateFormat(t *testing.T) {
 	tests := []struct {
 		name        string
